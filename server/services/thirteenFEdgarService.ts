@@ -32,7 +32,13 @@ import { resolveInstitutionCik } from '../../utils/thirteenFInstitutionSearch.js
 import {
   compareThirteenFQuarters,
   inferExpectedLatest13FQuarter,
+  mergeThirteenFQuarterOptions,
 } from '../../utils/thirteenFQuarterCalendar.js';
+import {
+  bundleHasRepairablePositionChanges,
+  repairPositionChangeDelta,
+} from '../../utils/thirteenFPositionChangeRepair.js';
+import type { ThirteenFPositionChange, ThirteenFQuarterOption } from '../../types/thirteenF.js';
 import { fetchSecCompanyProfile } from '../lib/secSubmissionsClient.js';
 import {
   applySectorEnrichment,
@@ -46,7 +52,7 @@ import {
 } from './thirteenFSectorEnrichmentJob.js';
 
 /** Bump when cached bundle shape changes — stale rows are refetched from SEC. */
-const BUNDLE_SCHEMA_VERSION = 6;
+const BUNDLE_SCHEMA_VERSION = 8;
 
 const inflightFetches = new Map<string, Promise<ThirteenFEdgarRawBundle>>();
 
@@ -81,7 +87,10 @@ const isLatestQuarterViewStale = (
 };
 
 const isStaleHoldingsCache = (bundle: ThirteenFEdgarRawBundle): boolean => {
-  if ((bundle.schemaVersion ?? 0) >= BUNDLE_SCHEMA_VERSION) {
+  if (
+    (bundle.schemaVersion ?? 0) >= BUNDLE_SCHEMA_VERSION &&
+    !bundleHasRepairablePositionChanges(bundle.changes)
+  ) {
     return false;
   }
   if (bundle.priorQuarter === bundle.summary.quarter) {
@@ -195,8 +204,39 @@ const enrichSummaryInstitutionName = async (
   };
 };
 
+const repairBundlePositionChanges = (
+  bundle: ThirteenFEdgarRawBundle
+): ThirteenFEdgarRawBundle => {
+  if (!bundleHasRepairablePositionChanges(bundle.changes)) {
+    return bundle;
+  }
+  const changes = bundle.changes.map(change =>
+    repairPositionChangeDelta(change as ThirteenFPositionChange)
+  );
+  return { ...bundle, changes };
+};
+
+const enrichAvailableQuarters = async (
+  cik: string,
+  bundle: ThirteenFEdgarRawBundle
+): Promise<ThirteenFEdgarRawBundle> => {
+  const resolvedCik = resolveInstitutionCik(cik);
+  const lists: ThirteenFQuarterOption[][] = [bundle.availableQuarters ?? []];
+  const memLatest = readThirteenFMemoryCache(memoryCacheKey(resolvedCik, null));
+  if (memLatest?.availableQuarters?.length) {
+    lists.push(memLatest.availableQuarters);
+  }
+  const dbLatest = await getThirteenFBundleFromDbCache(resolvedCik, null);
+  if (dbLatest?.availableQuarters?.length) {
+    lists.push(dbLatest.availableQuarters);
+  }
+  const availableQuarters = mergeThirteenFQuarterOptions(lists);
+  return { ...bundle, availableQuarters };
+};
+
 const prepareBundle = async (bundle: ThirteenFEdgarRawBundle): Promise<ThirteenFEdgarRawBundle> => {
-  const withDeltas = backfillHoldingsDeltasFromChanges(bundle);
+  const repairedChanges = repairBundlePositionChanges(bundle);
+  const withDeltas = backfillHoldingsDeltasFromChanges(repairedChanges);
   const enriched = await applySectorEnrichment(withDeltas);
   const withInstitutionName = await enrichSummaryInstitutionName(enriched);
   const withFormerNames = await enrichSummaryFormerNames(withInstitutionName);
@@ -341,7 +381,8 @@ export const getHoldingsFromEdgar = async (
   sortDir: ThirteenFSortDirection = 'desc',
   options?: { forceRefresh?: boolean }
 ): Promise<ThirteenFHoldingsResponse> => {
-  const bundle = await getCachedBundle(cik, quarterInput, options);
+  const bundleRaw = await getCachedBundle(cik, quarterInput, options);
+  const bundle = await enrichAvailableQuarters(cik, bundleRaw);
   const sorted = sortHoldings(
     bundle.holdings,
     sortBy,
@@ -375,7 +416,7 @@ export const getChangesFromEdgar = async (
   quarterInput?: ThirteenFQuarterId | null,
   options?: { forceRefresh?: boolean }
 ): Promise<ThirteenFPositionChangesResponse> => {
-  const bundle = await getCachedBundle(cik, quarterInput, options);
+  const bundle = await enrichAvailableQuarters(cik, await getCachedBundle(cik, quarterInput, options));
   const displayedCounts =
     bundle.displayedCounts ?? computeChangeCounts(bundle.changes);
   const totalCounts = bundle.totalCounts ?? bundle.counts ?? displayedCounts;

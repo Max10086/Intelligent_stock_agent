@@ -68,6 +68,42 @@ export const inferExpectedLatest13FQuarter = (
   return '2024-Q4';
 };
 
+/** Union quarter lists from multiple bundle snapshots (e.g. per-quarter DB cache). */
+export const mergeThirteenFQuarterOptions = (
+  lists: Array<ThirteenFQuarterOption[] | undefined | null>
+): ThirteenFQuarterOption[] => {
+  const byQuarter = new Map<ThirteenFQuarterId, ThirteenFQuarterOption>();
+
+  for (const list of lists) {
+    if (!list?.length) continue;
+    for (const item of list) {
+      const existing = byQuarter.get(item.quarter);
+      if (!existing) {
+        byQuarter.set(item.quarter, { ...item, isLatest: false });
+        continue;
+      }
+      byQuarter.set(item.quarter, {
+        quarter: item.quarter,
+        filingDate:
+          item.filingDate && (!existing.filingDate || item.filingDate > existing.filingDate)
+            ? item.filingDate
+            : existing.filingDate,
+        reportDate: item.reportDate || existing.reportDate,
+        noticeOnly: Boolean(existing.noticeOnly) && Boolean(item.noticeOnly),
+        isLatest: false,
+      });
+    }
+  }
+
+  const sorted = [...byQuarter.values()].sort((left, right) =>
+    compareThirteenFQuarters(right.quarter, left.quarter)
+  );
+  if (sorted.length > 0) {
+    sorted[0] = { ...sorted[0], isLatest: true };
+  }
+  return sorted;
+};
+
 export const priorThirteenFQuarter = (quarter: ThirteenFQuarterId): ThirteenFQuarterId => {
   const parsed = parseQuarterId(quarter);
   if (!parsed) return '2025-Q1';

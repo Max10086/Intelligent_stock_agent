@@ -515,6 +515,148 @@ def map_status(status: str) -> str | None:
     return mapping.get(str(status or "").upper())
 
 
+def _is_finite(value: float) -> bool:
+    return value == value and not math.isinf(value)
+
+
+def effective_value_delta(
+    edgar_status: str,
+    value_change: float,
+    current_value: float,
+    prior_value: float,
+) -> float:
+    status = str(edgar_status or "").upper()
+    if status == "NEW" and _is_finite(current_value) and (
+        not _is_finite(value_change) or abs(value_change) < 1e-9
+    ):
+        return current_value
+    if status == "CLOSED" and _is_finite(prior_value) and (
+        not _is_finite(value_change) or abs(value_change) < 1e-9
+    ):
+        return -prior_value
+    if _is_finite(value_change):
+        return value_change
+    if _is_finite(current_value) and _is_finite(prior_value):
+        return current_value - prior_value
+    return 0.0
+
+
+def effective_share_delta(
+    edgar_status: str,
+    share_change: float,
+    current_shares: float,
+    prior_shares: float,
+) -> int:
+    status = str(edgar_status or "").upper()
+    if status == "NEW" and _is_finite(current_shares) and (
+        not _is_finite(share_change) or abs(share_change) < 1e-9
+    ):
+        return safe_int(current_shares)
+    if status == "CLOSED" and _is_finite(prior_shares) and (
+        not _is_finite(share_change) or abs(share_change) < 1e-9
+    ):
+        return safe_int(-prior_shares)
+    if _is_finite(share_change):
+        return safe_int(share_change)
+    if _is_finite(current_shares) and _is_finite(prior_shares):
+        return safe_int(current_shares - prior_shares)
+    return 0
+
+
+def holdings_dataframe(obj) -> Any:
+    holdings = getattr(obj, "holdings", None)
+    if holdings is not None and len(holdings) > 0:
+        return holdings
+    table = getattr(obj, "infotable", None)
+    if table is not None and len(table) > 0:
+        return table
+    return None
+
+
+def _dataframe_column(df, *candidates: str) -> str | None:
+    for name in candidates:
+        if name in df.columns:
+            return name
+    return None
+
+
+class HoldingsComparisonView:
+    def __init__(self, data: Any) -> None:
+        self.data = data
+
+
+def compare_holdings_between(current_obj, prior_obj) -> HoldingsComparisonView | None:
+    """Quarter-over-quarter merge using explicit prior filing (not edgartools' previous_holding_report)."""
+    try:
+        import numpy as np
+        import pandas as pd
+    except ImportError:  # pragma: no cover
+        return None
+
+    current = holdings_dataframe(current_obj)
+    previous = holdings_dataframe(prior_obj)
+    if current is None or previous is None or len(current) == 0 or len(previous) == 0:
+        return None
+
+    cur_cusip = _dataframe_column(current, "Cusip", "cusip", "CUSIP")
+    cur_shares = _dataframe_column(current, "SharesPrnAmount", "Shares", "shares", "sshPrnamt")
+    cur_value = _dataframe_column(current, "Value", "value", "MarketValue")
+    cur_ticker = _dataframe_column(current, "Ticker", "ticker", "Symbol", "symbol")
+    cur_issuer = _dataframe_column(current, "Issuer", "issuer", "NameOfIssuer", "nameOfIssuer")
+    prev_cusip = _dataframe_column(previous, "Cusip", "cusip", "CUSIP")
+    prev_shares = _dataframe_column(previous, "SharesPrnAmount", "Shares", "shares", "sshPrnamt")
+    prev_value = _dataframe_column(previous, "Value", "value", "MarketValue")
+    if not all(
+        [cur_cusip, cur_shares, cur_value, cur_ticker, cur_issuer, prev_cusip, prev_shares, prev_value]
+    ):
+        return None
+
+    cur = current[[cur_cusip, cur_ticker, cur_issuer, cur_shares, cur_value]].rename(
+        columns={
+            cur_cusip: "Cusip",
+            cur_ticker: "Ticker",
+            cur_issuer: "Issuer",
+            cur_shares: "Shares",
+            cur_value: "Value",
+        }
+    )
+    prev = previous[[prev_cusip, prev_shares, prev_value]].rename(
+        columns={prev_cusip: "Cusip", prev_shares: "PrevShares", prev_value: "PrevValue"}
+    )
+
+    merged = cur.merge(prev, on="Cusip", how="outer")
+
+    for col in ["Shares", "PrevShares", "Value", "PrevValue"]:
+        merged[col] = pd.to_numeric(merged[col], errors="coerce")
+
+    merged["ShareChange"] = merged["Shares"] - merged["PrevShares"]
+    merged["ShareChangePct"] = np.where(
+        merged["PrevShares"].notna() & (merged["PrevShares"] != 0),
+        (merged["ShareChange"] / merged["PrevShares"]) * 100,
+        np.nan,
+    )
+    merged["ValueChange"] = merged["Value"] - merged["PrevValue"]
+    merged["ValueChangePct"] = np.where(
+        merged["PrevValue"].notna() & (merged["PrevValue"] != 0),
+        (merged["ValueChange"] / merged["PrevValue"]) * 100,
+        np.nan,
+    )
+
+    conditions = [
+        merged["PrevShares"].isna(),
+        merged["Shares"].isna(),
+        merged["ShareChange"] > 0,
+        merged["ShareChange"] < 0,
+    ]
+    choices = ["NEW", "CLOSED", "INCREASED", "DECREASED"]
+    merged["Status"] = np.select(conditions, choices, default="UNCHANGED")
+    merged.sort_values(
+        "ValueChange", key=lambda series: series.abs(), ascending=False, inplace=True, na_position="last"
+    )
+    merged.reset_index(drop=True, inplace=True)
+    return HoldingsComparisonView(merged)
+
+
 def changes_from_comparison(
     cmp,
     total_aum: float,
@@ -540,12 +682,15 @@ def changes_from_comparison(
         if not ticker:
             continue
         issuer = str(row.get("Issuer") or ticker)
+        edgar_status = str(row.get("Status") or "")
         value_change = safe_float(row.get("ValueChange"))
         current_value = safe_float(row.get("Value"))
         prior_value = safe_float(row.get("PrevValue"))
         current_shares = safe_float(row.get("Shares"))
         prior_shares = safe_float(row.get("PrevShares"))
         share_change = safe_float(row.get("ShareChange"))
+        value_delta = effective_value_delta(edgar_status, value_change, current_value, prior_value)
+        shares_delta = effective_share_delta(edgar_status, share_change, current_shares, prior_shares)
         value_change_pct = safe_float(row.get("ValueChangePct"))
         current_weight = (current_value / total_aum * 100) if total_aum > 0 and current_value > 0 else None
         prior_weight = (prior_value / total_aum * 100) if total_aum > 0 and prior_value > 0 else None
@@ -571,14 +716,14 @@ def changes_from_comparison(
                 "category": category,
                 "priorShares": safe_int(prior_shares) if prior_shares > 0 else None,
                 "currentShares": safe_int(current_shares) if current_shares > 0 else None,
-                "sharesDelta": safe_int(share_change),
+                "sharesDelta": shares_delta,
                 "priorMarketValueUsd": json_number(prior_value),
                 "currentMarketValueUsd": json_number(current_value),
-                "marketValueDeltaUsd": json_number(value_change) or 0,
+                "marketValueDeltaUsd": value_delta,
                 "priorWeightPct": json_number(prior_weight),
                 "currentWeightPct": json_number(current_weight),
                 "weightDeltaPct": weight_delta_pct,
-                "_absDelta": abs(json_number(value_change) or 0),
+                "_absDelta": abs(value_delta),
             }
         )
 
@@ -625,10 +770,15 @@ def holdings_deltas_from_comparison(cmp, total_aum: float) -> dict[str, dict[str
         if not ticker:
             continue
 
+        edgar_status = str(row.get("Status") or "")
         share_change = safe_float(row.get("ShareChange"))
         value_change = safe_float(row.get("ValueChange"))
         current_value = safe_float(row.get("Value"))
         prior_value = safe_float(row.get("PrevValue"))
+        current_shares = safe_float(row.get("Shares"))
+        prior_shares = safe_float(row.get("PrevShares"))
+        value_delta = effective_value_delta(edgar_status, value_change, current_value, prior_value)
+        shares_delta = effective_share_delta(edgar_status, share_change, current_shares, prior_shares)
         current_weight = (
             (current_value / total_aum * 100) if total_aum > 0 and current_value > 0 else None
         )
@@ -642,8 +792,8 @@ def holdings_deltas_from_comparison(cmp, total_aum: float) -> dict[str, dict[str
             weight_delta = -prior_weight
 
         deltas[ticker] = {
-            "sharesDelta": safe_int(share_change),
-            "marketValueDeltaUsd": json_number(value_change) or 0,
+            "sharesDelta": shares_delta,
+            "marketValueDeltaUsd": value_delta,
             "weightDeltaPct": json_number(weight_delta),
         }
 
@@ -752,7 +902,9 @@ def fetch_bundle(cik: str, quarter: str | None, max_changes_per_category: int) -
         try:
             prior_resolved = resolve_holdings_filing(company, normalized_cik, prior_quarter)
             prior_obj = prior_resolved.hr_filing.obj()
-            comparison = current.compare_holdings(prior_obj)
+            comparison = compare_holdings_between(current, prior_obj)
+            if comparison is None:
+                comparison = current.compare_holdings()
             changes, counts, displayed_counts = changes_from_comparison(
                 comparison,
                 total_aum,

@@ -11,6 +11,7 @@ import type {
   ThirteenFPositionChangeCategory,
   ThirteenFPositionChangesResponse,
   ThirteenFQuarterId,
+  ThirteenFQuarterOption,
   ThirteenFSectorEnrichmentStatus,
   ThirteenFSortDirection,
   ThirteenFStakeFeedResponse,
@@ -45,6 +46,7 @@ import {
   sortThirteenFInstitutions,
   sortWatchlistItems,
 } from '../utils/thirteenFInstitutionSort.ts';
+import { mergeThirteenFQuarterOptions } from '../utils/thirteenFQuarterCalendar.ts';
 
 const WATCHLIST_STORAGE_KEY = 'thirteen_f_watchlist_v2';
 const STARRED_STORAGE_KEY = 'thirteen_f_starred_v1';
@@ -282,6 +284,7 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
   const loadRequestIdRef = useRef(0);
   const selectedCikRef = useRef(selectedCik);
   const selectedQuarterRef = useRef(selectedQuarter);
+  const institutionQuartersRef = useRef<Map<string, ThirteenFQuarterOption[]>>(new Map());
   const holdingsRef = useRef(holdings);
   const changesRef = useRef(changes);
   const institutionCacheRef = useRef(new Map<string, InstitutionCacheEntry>());
@@ -379,9 +382,7 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
       };
       const cik = entry.holdings.summary.cik;
       institutionCacheRef.current.set(institutionCacheKey(cik, entry.quarter), cached);
-      const isLatest = entry.holdings.availableQuarters?.some(
-        option => option.quarter === entry.quarter && option.isLatest
-      );
+      const isLatest = entry.holdings.availableQuarters?.[0]?.quarter === entry.quarter;
       if (isLatest) {
         institutionCacheRef.current.set(institutionCacheKey(cik, null), cached);
       }
@@ -396,6 +397,29 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
         return institutionCacheRef.current.get(institutionCacheKey(norm, quarter)) ?? null;
       }
       return institutionCacheRef.current.get(institutionCacheKey(norm, null)) ?? null;
+    },
+    []
+  );
+
+  const withMergedInstitutionQuarters = useCallback(
+    (
+      cik: string,
+      holdingsPayload: ThirteenFHoldingsResponse,
+      changesPayload: ThirteenFPositionChangesResponse
+    ): {
+      holdings: ThirteenFHoldingsResponse;
+      changes: ThirteenFPositionChangesResponse;
+    } => {
+      const mergedQuarters = mergeThirteenFQuarterOptions([
+        institutionQuartersRef.current.get(cik),
+        holdingsPayload.availableQuarters,
+        changesPayload.availableQuarters,
+      ]);
+      institutionQuartersRef.current.set(cik, mergedQuarters);
+      return {
+        holdings: { ...holdingsPayload, availableQuarters: mergedQuarters },
+        changes: { ...changesPayload, availableQuarters: mergedQuarters },
+      };
     },
     []
   );
@@ -436,8 +460,13 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
       if (!refresh && sortMatches) {
         const cached = restoreInstitutionCache(requestCik, requestQuarter);
         if (cached && (!requestQuarter || cached.quarter === requestQuarter)) {
-          setHoldings(cached.holdings);
-          setChanges(cached.changes);
+          const merged = withMergedInstitutionQuarters(
+            requestCik,
+            cached.holdings,
+            cached.changes
+          );
+          setHoldings(merged.holdings);
+          setChanges(merged.changes);
           setSectorEnrichment(cached.sectorEnrichment);
           if (!requestQuarter) {
             setSelectedQuarter(cached.quarter);
@@ -505,15 +534,20 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
           return;
         }
 
-        setHoldings(holdingsPayload);
-        setChanges(changesPayload);
-        setSectorEnrichment(holdingsPayload.sectorEnrichment ?? null);
+        const merged = withMergedInstitutionQuarters(
+          requestCik,
+          holdingsPayload,
+          changesPayload
+        );
+        setHoldings(merged.holdings);
+        setChanges(merged.changes);
+        setSectorEnrichment(merged.holdings.sectorEnrichment ?? null);
         lastLoadedSortRef.current = {
           field: holdingsSort.field,
           dir: holdingsSort.dir,
         };
 
-        const resolvedName = holdingsPayload.summary.institutionName?.trim();
+        const resolvedName = merged.holdings.summary.institutionName?.trim();
         if (
           resolvedName &&
           !/^\d{10}$/.test(resolvedName.replace(/\D/g, '').padStart(10, '0'))
@@ -527,18 +561,18 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
           );
         }
 
-        if (holdingsPayload.summary.quarter) {
+        if (merged.holdings.summary.quarter) {
           saveInstitutionCache({
-            quarter: holdingsPayload.summary.quarter,
-            holdings: holdingsPayload,
-            changes: changesPayload,
-            sectorEnrichment: holdingsPayload.sectorEnrichment ?? null,
+            quarter: merged.holdings.summary.quarter,
+            holdings: merged.holdings,
+            changes: merged.changes,
+            sectorEnrichment: merged.holdings.sectorEnrichment ?? null,
             sortField: holdingsSort.field,
             sortDir: holdingsSort.dir,
           });
         }
 
-        const responseQuarter = holdingsPayload.summary.quarter;
+        const responseQuarter = merged.holdings.summary.quarter;
         if (responseQuarter && responseQuarter !== selectedQuarterRef.current) {
           setSelectedQuarter(responseQuarter);
           selectedQuarterRef.current = responseQuarter;
@@ -566,6 +600,7 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
       saveInstitutionCache,
       selectedCik,
       selectedQuarter,
+      withMergedInstitutionQuarters,
     ]
   );
 
@@ -1233,8 +1268,9 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
           return latest;
         })();
       if (cached) {
-        setHoldings(cached.holdings);
-        setChanges(cached.changes);
+        const merged = withMergedInstitutionQuarters(requestCik, cached.holdings, cached.changes);
+        setHoldings(merged.holdings);
+        setChanges(merged.changes);
         setSectorEnrichment(cached.sectorEnrichment);
         if (!selectedQuarterRef.current) {
           setSelectedQuarter(cached.quarter);
@@ -1250,7 +1286,7 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
       setSelectedQuarter(null);
       selectedQuarterRef.current = null;
     },
-    [clearInstitutionData, restoreInstitutionCache]
+    [clearInstitutionData, restoreInstitutionCache, withMergedInstitutionQuarters]
   );
 
   const addInstitution = useCallback(
