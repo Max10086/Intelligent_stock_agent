@@ -113,10 +113,10 @@ export const ThirteenFTrackerPage: React.FC<ThirteenFTrackerPageProps> = ({
               {ui.thirteenFAllWatchlist}
             </h3>
             <div className="min-h-[10rem] max-h-[min(45vh,24rem)] space-y-0.5 overflow-y-auto pr-1 lg:min-h-0 lg:max-h-none lg:flex-1">
-              {tracker.watchlist.length === 0 ? (
+              {tracker.watchlistSorted.length === 0 ? (
                 <p className="px-1 py-2 text-sm text-gray-500">{ui.thirteenFEmpty}</p>
               ) : (
-                tracker.watchlist.map(item => renderInstitutionRow(item, tracker, ui))
+                tracker.watchlistSorted.map(item => renderInstitutionRow(item, tracker, ui))
               )}
             </div>
           </div>

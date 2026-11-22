@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Language } from '../../types.ts';
 import type {
   ThirteenFPositionChange,
@@ -7,14 +7,14 @@ import type {
 import { getUIText } from '../../constants.ts';
 import {
   CHANGE_BADGE_CLASS,
-  deltaTextClass,
   formatChangesTruncatedHint,
-  formatPct,
-  formatSharesDelta,
-  formatUsdCompact,
   isChangeCountsTruncated,
   sumChangeCounts,
 } from '../../utils/thirteenFFormat.ts';
+import type { ThirteenFChangeSortField } from '../../utils/thirteenFChangeViz.ts';
+import { filterChangesByTicker } from '../../utils/thirteenFChangeViz.ts';
+import { TopMoversBarChart } from './charts/TopMoversBarChart.tsx';
+import { PositionChangesTable } from './PositionChangesTable.tsx';
 
 interface PositionChangesPanelProps {
   language: Language;
@@ -61,6 +61,28 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
     'CLEAR',
   ];
 
+  const [tickerQuery, setTickerQuery] = useState('');
+  const [sortField, setSortField] = useState<ThirteenFChangeSortField>('marketValueDeltaUsd');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const filteredRows = useMemo(
+    () => filterChangesByTicker(changes, tickerQuery),
+    [changes, tickerQuery]
+  );
+
+  const handleSortChange = (field: ThirteenFChangeSortField) => {
+    if (field === sortField) {
+      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSortField(field);
+    setSortDir(
+      field === 'ticker' || field === 'sector' || field === 'category' ? 'asc' : 'desc'
+    );
+  };
+
+  const showTopChart = filteredRows.length > 0;
+
   return (
     <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,48 +127,46 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
       {changes.length === 0 ? (
         <p className="mt-4 text-sm text-gray-500 py-6 text-center">{ui.thirteenFChangesEmpty}</p>
       ) : (
-        <div className="mt-4 max-h-72 overflow-y-auto space-y-2 pr-1">
-          {changes.map(change => (
-            <button
-              key={change.id}
-              type="button"
-              onClick={() => onSelectTicker?.(change.ticker)}
-              className={`w-full rounded-md border px-3 py-2.5 text-left transition-colors ${
-                highlightTicker === change.ticker
-                  ? 'border-blue-500/60 bg-blue-950/30'
-                  : 'border-gray-800 bg-gray-950/40 hover:border-gray-700'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-xs ${
-                      CHANGE_BADGE_CLASS[change.category]
-                    }`}
-                  >
-                    {categoryLabel(change.category, language)}
-                  </span>
-                  <span className="font-medium text-gray-100">{change.ticker}</span>
-                  <span className="text-sm text-gray-400 truncate">{change.name}</span>
-                </div>
-                <div className="flex items-center gap-3 text-sm shrink-0">
-                  <span className={deltaTextClass(change.sharesDelta)}>
-                    {formatSharesDelta(change.sharesDelta)}
-                  </span>
-                  <span className={deltaTextClass(change.marketValueDeltaUsd)}>
-                    {formatUsdCompact(change.marketValueDeltaUsd)}
-                  </span>
-                  {change.weightDeltaPct !== null && (
-                    <span className={deltaTextClass(change.weightDeltaPct)}>
-                      {formatPct(change.weightDeltaPct)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <p className="mt-1 text-xs text-gray-500">{change.sector}</p>
-            </button>
-          ))}
-        </div>
+        <>
+          {showTopChart ? (
+            <div className="mt-4 rounded-md border border-gray-800 bg-gray-950/30 p-3">
+              <h4 className="text-sm font-medium text-gray-300 mb-2">
+                {ui.thirteenFChangesTopMovers}
+              </h4>
+              <TopMoversBarChart
+                changes={filteredRows}
+                highlightTicker={highlightTicker}
+                onSelectTicker={onSelectTicker}
+              />
+            </div>
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <label className="text-sm text-gray-400" htmlFor="position-change-ticker-filter">
+              {ui.thirteenFChangesTickerFilter}
+            </label>
+            <input
+              id="position-change-ticker-filter"
+              type="search"
+              value={tickerQuery}
+              onChange={event => setTickerQuery(event.target.value)}
+              placeholder={ui.thirteenFChangesTickerFilterPlaceholder}
+              className="w-full max-w-xs rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+            />
+          </div>
+
+          <div className="mt-3">
+            <PositionChangesTable
+              language={language}
+              changes={filteredRows}
+              sortField={sortField}
+              sortDir={sortDir}
+              onSortChange={handleSortChange}
+              highlightTicker={highlightTicker}
+              onSelectTicker={onSelectTicker}
+            />
+          </div>
+        </>
       )}
     </section>
   );

@@ -41,6 +41,10 @@ import {
   computeStakeSinceDate,
   parseStakeLookbackDays,
 } from '../utils/thirteenFStakeLookback.ts';
+import {
+  sortThirteenFInstitutions,
+  sortWatchlistItems,
+} from '../utils/thirteenFInstitutionSort.ts';
 
 const WATCHLIST_STORAGE_KEY = 'thirteen_f_watchlist_v2';
 const STARRED_STORAGE_KEY = 'thirteen_f_starred_v1';
@@ -1413,10 +1417,18 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
     [starredCiks]
   );
 
+  const watchlistSorted = useMemo(
+    () => sortWatchlistItems(watchlist, language),
+    [language, watchlist]
+  );
+
   const featuredInstitutions = useMemo(
     () =>
-      watchlist.filter(item => starredCiks.has(resolveInstitutionCik(item.cik))),
-    [watchlist, starredCiks]
+      sortWatchlistItems(
+        watchlist.filter(item => starredCiks.has(resolveInstitutionCik(item.cik))),
+        language
+      ),
+    [language, watchlist, starredCiks]
   );
 
   const institutionOptions = useMemo(() => {
@@ -1427,12 +1439,13 @@ export const useThirteenFTracker = (language: Language, enabled: boolean) => {
         map.set(item.cik, { cik: item.cik, name: item.name, shortName: item.name });
       }
     }
-    return [...map.values()];
-  }, [presets, watchlist]);
+    return sortThirteenFInstitutions([...map.values()], language);
+  }, [language, presets, watchlist]);
 
   return {
     language,
     watchlist,
+    watchlistSorted,
     featuredInstitutions,
     starredCiks,
     toggleStarInstitution,
