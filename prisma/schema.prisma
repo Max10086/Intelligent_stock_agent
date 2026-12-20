@@ -395,3 +395,23 @@ model ThirteenFBuysScanSnapshot {
   @@unique([scope, snapshotDate])
   @@index([scannedAt(sort: Desc)])
 }
+
+/** Persisted dated ticker lookup + 5:1 asymmetry snapshot (syncs local & Cloud Run). */
+model ThirteenFTickerLookupSnapshot {
+  id                         String   @id
+  ticker                     String
+  companyName                String
+  snapshotDate               String
+  savedAt                    DateTime @default(now())
+  priceAtSnapshotUsd         Float?
+  weightedCostAtSnapshotUsd  Float?
+  riskRewardAtSnapshot       Float?
+  strikePrice5xAtSnapshotUsd Float?
+  isFragileAtSnapshot        Boolean  @default(false)
+  holdersCount               Int      @default(0)
+  payload                    String
+
+  @@unique([ticker, snapshotDate])
+  @@index([ticker, snapshotDate(sort: Desc)])
+  @@index([savedAt(sort: Desc)])
+}

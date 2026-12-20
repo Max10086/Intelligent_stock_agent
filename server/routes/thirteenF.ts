@@ -487,9 +487,9 @@ router.get('/institutions/:cik/profile', async (req, res) => {
   }
 });
 
-router.get('/tickers/snapshots', (_req, res) => {
+router.get('/tickers/snapshots', async (_req, res) => {
   try {
-    const items = listSavedTickerSnapshotSummaries();
+    const items = await listSavedTickerSnapshotSummaries();
     res.json({ ok: true, data: { items } });
   } catch (error) {
     console.error('[13f] list ticker snapshots failed:', error);
@@ -500,14 +500,14 @@ router.get('/tickers/snapshots', (_req, res) => {
   }
 });
 
-router.get('/tickers/snapshots/:ticker', (req, res) => {
+router.get('/tickers/snapshots/:ticker', async (req, res) => {
   try {
     const ticker = String(req.params.ticker || '').trim();
     const date = typeof req.query.date === 'string' ? req.query.date.trim() : undefined;
     if (!ticker) {
       return res.status(400).json({ ok: false, error: 'ticker is required' });
     }
-    const data = getTickerSnapshotHistory(ticker, date);
+    const data = await getTickerSnapshotHistory(ticker, date);
     res.json({ ok: true, data });
   } catch (error) {
     console.error('[13f] get ticker snapshot failed:', error);
@@ -518,7 +518,7 @@ router.get('/tickers/snapshots/:ticker', (req, res) => {
   }
 });
 
-router.post('/tickers/snapshots', (req, res) => {
+router.post('/tickers/snapshots', async (req, res) => {
   try {
     const ticker = String(req.body?.ticker || '').trim();
     const lookup = req.body?.lookup;
@@ -526,7 +526,7 @@ router.post('/tickers/snapshots', (req, res) => {
     if (!ticker || !lookup) {
       return res.status(400).json({ ok: false, error: 'ticker and lookup are required' });
     }
-    const saved = saveTickerLookupSnapshot({ ticker, lookup, asymmetry });
+    const saved = await saveTickerLookupSnapshot({ ticker, lookup, asymmetry });
     res.json({ ok: true, data: saved });
   } catch (error) {
     console.error('[13f] save ticker snapshot failed:', error);
@@ -537,11 +537,11 @@ router.post('/tickers/snapshots', (req, res) => {
   }
 });
 
-router.delete('/tickers/snapshots/:ticker/:date', (req, res) => {
+router.delete('/tickers/snapshots/:ticker/:date', async (req, res) => {
   try {
     const ticker = String(req.params.ticker || '').trim();
     const date = String(req.params.date || '').trim();
-    const deleted = deleteTickerLookupSnapshot(ticker, date);
+    const deleted = await deleteTickerLookupSnapshot(ticker, date);
     if (!deleted) {
       return res.status(404).json({ ok: false, error: 'Snapshot not found' });
     }

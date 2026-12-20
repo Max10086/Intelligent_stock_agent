@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { prisma, withPrismaRetry } from '../db.js';
 import type {
   QuantAsymmetryAssessment,
   TickerLookupSnapshot,
@@ -17,7 +18,9 @@ interface SnapshotStoreFile {
   snapshots: TickerLookupSnapshot[];
 }
 
-let cachedStore: SnapshotStoreFile | null = null;
+let cachedDiskStore: SnapshotStoreFile | null = null;
+const snapshotMemCache = new Map<string, { data: TickerLookupSnapshot; cachedAt: number }>();
+const SNAPSHOT_MEM_TTL_MS = 10 * 60 * 1000;
 
 const normalizeTicker = (ticker: string): string => ticker.trim().toUpperCase();
 
@@ -29,45 +32,48 @@ const todayLocalIso = (): string => {
   return `${y}-${m}-${d}`;
 };
 
-const loadStore = (): SnapshotStoreFile => {
-  if (cachedStore) return cachedStore;
+const loadDiskStore = (): SnapshotStoreFile => {
+  if (cachedDiskStore) return cachedDiskStore;
   try {
     if (fs.existsSync(SNAPSHOT_STORE_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(SNAPSHOT_STORE_PATH, 'utf8')) as Partial<SnapshotStoreFile>;
+      const parsed = JSON.parse(
+        fs.readFileSync(SNAPSHOT_STORE_PATH, 'utf8')
+      ) as Partial<SnapshotStoreFile>;
       if (Array.isArray(parsed.snapshots)) {
-        cachedStore = {
+        cachedDiskStore = {
           version: Number(parsed.version) || 1,
           snapshots: parsed.snapshots,
         };
-        return cachedStore;
+        return cachedDiskStore;
       }
     }
   } catch (err) {
-    console.warn('[ticker-snapshots] failed reading store, initializing fresh:', err);
+    console.warn('[ticker-snapshots] failed reading local disk fallback:', err);
   }
-  cachedStore = { version: 1, snapshots: [] };
-  return cachedStore;
+  cachedDiskStore = { version: 1, snapshots: [] };
+  return cachedDiskStore;
 };
 
-const persistStore = (store: SnapshotStoreFile): void => {
+const persistDiskStore = (store: SnapshotStoreFile): void => {
   try {
     fs.mkdirSync(path.dirname(SNAPSHOT_STORE_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
-  } catch (err) {
-    console.warn('[ticker-snapshots] failed persisting store:', err);
+  } catch {
+    // ignore on read-only / ephemeral Cloud Run filesystems
   }
 };
 
-export const saveTickerLookupSnapshot = (params: {
+export const saveTickerLookupSnapshot = async (params: {
   ticker: string;
   lookup: ThirteenFTickerLookupResponse;
   asymmetry: QuantAsymmetryAssessment | null;
   snapshotDate?: string;
-}): TickerLookupSnapshot => {
+  savedAt?: string;
+}): Promise<TickerLookupSnapshot> => {
   const ticker = normalizeTicker(params.ticker);
   const snapshotDate = params.snapshotDate?.trim() || todayLocalIso();
   const id = `${ticker}@${snapshotDate}`;
-  const savedAt = new Date().toISOString();
+  const savedAt = params.savedAt || new Date().toISOString();
 
   const snapshot: TickerLookupSnapshot = {
     id,
@@ -88,25 +94,61 @@ export const saveTickerLookupSnapshot = (params: {
     asymmetry: params.asymmetry,
   };
 
-  const store = loadStore();
-  // Upsert same-day snapshot for this ticker; preserve all other historical dates
-  store.snapshots = [
-    snapshot,
-    ...store.snapshots.filter((s) => s.id !== id),
-  ].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  snapshotMemCache.set(id, { data: snapshot, cachedAt: Date.now() });
 
-  // Keep up to 500 snapshots total
-  if (store.snapshots.length > 500) {
-    store.snapshots = store.snapshots.slice(0, 500);
+  // 1. Primary persistence: shared PostgreSQL database (syncs local & Google Cloud Run)
+  try {
+    const payload = JSON.stringify(snapshot);
+    await withPrismaRetry(
+      () =>
+        prisma.thirteenFTickerLookupSnapshot.upsert({
+          where: { id },
+          create: {
+            id,
+            ticker,
+            companyName: snapshot.companyName,
+            snapshotDate,
+            savedAt: new Date(savedAt),
+            priceAtSnapshotUsd: snapshot.priceAtSnapshotUsd,
+            weightedCostAtSnapshotUsd: snapshot.weightedCostAtSnapshotUsd,
+            riskRewardAtSnapshot: snapshot.riskRewardAtSnapshot,
+            strikePrice5xAtSnapshotUsd: snapshot.strikePrice5xAtSnapshotUsd,
+            isFragileAtSnapshot: snapshot.isFragileAtSnapshot,
+            holdersCount: snapshot.holdersCount,
+            payload,
+          },
+          update: {
+            companyName: snapshot.companyName,
+            savedAt: new Date(savedAt),
+            priceAtSnapshotUsd: snapshot.priceAtSnapshotUsd,
+            weightedCostAtSnapshotUsd: snapshot.weightedCostAtSnapshotUsd,
+            riskRewardAtSnapshot: snapshot.riskRewardAtSnapshot,
+            strikePrice5xAtSnapshotUsd: snapshot.strikePrice5xAtSnapshotUsd,
+            isFragileAtSnapshot: snapshot.isFragileAtSnapshot,
+            holdersCount: snapshot.holdersCount,
+            payload,
+          },
+        }),
+      'ticker-snapshots.upsert'
+    );
+  } catch (err) {
+    console.warn(`[ticker-snapshots] DB save failed for ${id}:`, err);
   }
-  persistStore(store);
+
+  // 2. Local disk mirror (best-effort)
+  const store = loadDiskStore();
+  store.snapshots = [snapshot, ...store.snapshots.filter((s) => s.id !== id)]
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    .slice(0, 500);
+  persistDiskStore(store);
+
   return snapshot;
 };
 
-export const getTickerSnapshotHistory = (
+export const getTickerSnapshotHistory = async (
   rawTicker: string,
   requestedDate?: string
-): {
+): Promise<{
   todayIso: string;
   snapshot: TickerLookupSnapshot | null;
   isTodaySnapshot: boolean;
@@ -116,73 +158,221 @@ export const getTickerSnapshotHistory = (
     priceAtSnapshotUsd: number | null;
     riskRewardAtSnapshot: number | null;
   }>;
-} => {
+}> => {
   const ticker = normalizeTicker(rawTicker);
   const todayIso = todayLocalIso();
-  const store = loadStore();
 
-  const forTicker = store.snapshots
-    .filter((s) => normalizeTicker(s.ticker) === ticker)
-    .sort((a, b) => b.snapshotDate.localeCompare(a.snapshotDate));
+  try {
+    const metaRows = await withPrismaRetry(
+      () =>
+        prisma.thirteenFTickerLookupSnapshot.findMany({
+          where: { ticker },
+          orderBy: { snapshotDate: 'desc' },
+          select: {
+            id: true,
+            snapshotDate: true,
+            savedAt: true,
+            priceAtSnapshotUsd: true,
+            riskRewardAtSnapshot: true,
+          },
+          take: 30,
+        }),
+      'ticker-snapshots.listDates'
+    );
 
-  const availableDates = forTicker.map((s) => ({
-    snapshotDate: s.snapshotDate,
-    savedAt: s.savedAt,
-    priceAtSnapshotUsd: s.priceAtSnapshotUsd,
-    riskRewardAtSnapshot: s.riskRewardAtSnapshot,
-  }));
+    const availableDates = metaRows.map((r) => ({
+      snapshotDate: r.snapshotDate,
+      savedAt: r.savedAt.toISOString(),
+      priceAtSnapshotUsd: r.priceAtSnapshotUsd,
+      riskRewardAtSnapshot: r.riskRewardAtSnapshot,
+    }));
 
-  const selected = requestedDate
-    ? forTicker.find((s) => s.snapshotDate === requestedDate) ?? null
-    : forTicker[0] ?? null;
+    const targetMeta = requestedDate
+      ? metaRows.find((r) => r.snapshotDate === requestedDate) ?? null
+      : metaRows[0] ?? null;
 
-  return {
-    todayIso,
-    snapshot: selected,
-    isTodaySnapshot: Boolean(selected && selected.snapshotDate === todayIso),
-    availableDates,
-  };
-};
-
-export const listSavedTickerSnapshotSummaries = (): TickerLookupSnapshotSummary[] => {
-  const store = loadStore();
-  const countByTicker = new Map<string, number>();
-  const latestByTicker = new Map<string, TickerLookupSnapshot>();
-
-  for (const s of store.snapshots) {
-    const t = normalizeTicker(s.ticker);
-    countByTicker.set(t, (countByTicker.get(t) ?? 0) + 1);
-    const existing = latestByTicker.get(t);
-    if (!existing || s.snapshotDate > existing.snapshotDate || (s.snapshotDate === existing.snapshotDate && s.savedAt > existing.savedAt)) {
-      latestByTicker.set(t, s);
+    if (!targetMeta) {
+      return {
+        todayIso,
+        snapshot: null,
+        isTodaySnapshot: false,
+        availableDates,
+      };
     }
-  }
 
-  return [...latestByTicker.values()]
-    .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-    .map((s) => ({
-      id: s.id,
-      ticker: s.ticker,
-      companyName: s.companyName,
+    const mem = snapshotMemCache.get(targetMeta.id);
+    if (mem && Date.now() - mem.cachedAt < SNAPSHOT_MEM_TTL_MS) {
+      return {
+        todayIso,
+        snapshot: mem.data,
+        isTodaySnapshot: mem.data.snapshotDate === todayIso,
+        availableDates,
+      };
+    }
+
+    const fullRow = await withPrismaRetry(
+      () =>
+        prisma.thirteenFTickerLookupSnapshot.findUnique({
+          where: { id: targetMeta.id },
+          select: { payload: true },
+        }),
+      'ticker-snapshots.readOne'
+    );
+
+    const parsed = fullRow?.payload ? (JSON.parse(fullRow.payload) as TickerLookupSnapshot) : null;
+    if (parsed) {
+      snapshotMemCache.set(targetMeta.id, { data: parsed, cachedAt: Date.now() });
+    }
+
+    return {
+      todayIso,
+      snapshot: parsed,
+      isTodaySnapshot: Boolean(parsed && parsed.snapshotDate === todayIso),
+      availableDates,
+    };
+  } catch (err) {
+    console.warn(`[ticker-snapshots] DB read failed for ${ticker}, falling back to disk:`, err);
+    const store = loadDiskStore();
+    const forTicker = store.snapshots
+      .filter((s) => normalizeTicker(s.ticker) === ticker)
+      .sort((a, b) => b.snapshotDate.localeCompare(a.snapshotDate));
+
+    const availableDates = forTicker.map((s) => ({
       snapshotDate: s.snapshotDate,
       savedAt: s.savedAt,
       priceAtSnapshotUsd: s.priceAtSnapshotUsd,
-      weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
       riskRewardAtSnapshot: s.riskRewardAtSnapshot,
-      strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
-      isFragileAtSnapshot: s.isFragileAtSnapshot,
-      holdersCount: s.holdersCount,
-      totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
     }));
+
+    const selected = requestedDate
+      ? forTicker.find((s) => s.snapshotDate === requestedDate) ?? null
+      : forTicker[0] ?? null;
+
+    return {
+      todayIso,
+      snapshot: selected,
+      isTodaySnapshot: Boolean(selected && selected.snapshotDate === todayIso),
+      availableDates,
+    };
+  }
 };
 
-export const deleteTickerLookupSnapshot = (rawTicker: string, snapshotDate: string): boolean => {
+export const listSavedTickerSnapshotSummaries = async (): Promise<
+  TickerLookupSnapshotSummary[]
+> => {
+  try {
+    // Select metadata columns ONLY (no giant payload blobs!) — super fast even with 500 snapshots
+    const rows = await withPrismaRetry(
+      () =>
+        prisma.thirteenFTickerLookupSnapshot.findMany({
+          orderBy: [{ savedAt: 'desc' }],
+          select: {
+            id: true,
+            ticker: true,
+            companyName: true,
+            snapshotDate: true,
+            savedAt: true,
+            priceAtSnapshotUsd: true,
+            weightedCostAtSnapshotUsd: true,
+            riskRewardAtSnapshot: true,
+            strikePrice5xAtSnapshotUsd: true,
+            isFragileAtSnapshot: true,
+            holdersCount: true,
+          },
+          take: 500,
+        }),
+      'ticker-snapshots.listSummaries'
+    );
+
+    const countByTicker = new Map<string, number>();
+    const latestByTicker = new Map<string, (typeof rows)[number]>();
+
+    for (const r of rows) {
+      const t = normalizeTicker(r.ticker);
+      countByTicker.set(t, (countByTicker.get(t) ?? 0) + 1);
+      const existing = latestByTicker.get(t);
+      if (
+        !existing ||
+        r.snapshotDate > existing.snapshotDate ||
+        (r.snapshotDate === existing.snapshotDate && r.savedAt > existing.savedAt)
+      ) {
+        latestByTicker.set(t, r);
+      }
+    }
+
+    return [...latestByTicker.values()]
+      .sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime())
+      .map((s) => ({
+        id: s.id,
+        ticker: s.ticker,
+        companyName: s.companyName,
+        snapshotDate: s.snapshotDate,
+        savedAt: s.savedAt.toISOString(),
+        priceAtSnapshotUsd: s.priceAtSnapshotUsd,
+        weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
+        riskRewardAtSnapshot: s.riskRewardAtSnapshot,
+        strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
+        isFragileAtSnapshot: s.isFragileAtSnapshot,
+        holdersCount: s.holdersCount,
+        totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
+      }));
+  } catch (err) {
+    console.warn('[ticker-snapshots] DB listSummaries failed, falling back to disk:', err);
+    const store = loadDiskStore();
+    const countByTicker = new Map<string, number>();
+    const latestByTicker = new Map<string, TickerLookupSnapshot>();
+    for (const s of store.snapshots) {
+      const t = normalizeTicker(s.ticker);
+      countByTicker.set(t, (countByTicker.get(t) ?? 0) + 1);
+      const existing = latestByTicker.get(t);
+      if (!existing || s.snapshotDate > existing.snapshotDate) {
+        latestByTicker.set(t, s);
+      }
+    }
+    return [...latestByTicker.values()]
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+      .map((s) => ({
+        id: s.id,
+        ticker: s.ticker,
+        companyName: s.companyName,
+        snapshotDate: s.snapshotDate,
+        savedAt: s.savedAt,
+        priceAtSnapshotUsd: s.priceAtSnapshotUsd,
+        weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
+        riskRewardAtSnapshot: s.riskRewardAtSnapshot,
+        strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
+        isFragileAtSnapshot: s.isFragileAtSnapshot,
+        holdersCount: s.holdersCount,
+        totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
+      }));
+  }
+};
+
+export const deleteTickerLookupSnapshot = async (
+  rawTicker: string,
+  snapshotDate: string
+): Promise<boolean> => {
   const ticker = normalizeTicker(rawTicker);
   const id = `${ticker}@${snapshotDate.trim()}`;
-  const store = loadStore();
+  snapshotMemCache.delete(id);
+
+  let deletedDb = false;
+  try {
+    const res = await withPrismaRetry(
+      () => prisma.thirteenFTickerLookupSnapshot.deleteMany({ where: { id } }),
+      'ticker-snapshots.delete'
+    );
+    deletedDb = res.count > 0;
+  } catch (err) {
+    console.warn(`[ticker-snapshots] DB delete failed for ${id}:`, err);
+  }
+
+  const store = loadDiskStore();
   const before = store.snapshots.length;
   store.snapshots = store.snapshots.filter((s) => s.id !== id);
-  if (store.snapshots.length === before) return false;
-  persistStore(store);
-  return true;
+  if (store.snapshots.length < before) {
+    persistDiskStore(store);
+    return true;
+  }
+  return deletedDb;
 };
