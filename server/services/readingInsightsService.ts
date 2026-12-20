@@ -20,6 +20,7 @@ import type {
   ReadingSourceGroup,
   ReadingSourceIngestionMode,
   TickerMentionRole,
+  UpdateReadingSourceRequest,
   WordActionAlignment,
 } from '../../types/convictionFunnel.js';
 import {
@@ -35,7 +36,7 @@ import {
   fetchYouTubeVideoDetails,
   isYouTubeUrl,
 } from './mediaInsightsService.js';
-import { DEEPSEEK_API_KEY, getRuntimeModelConfig } from '../aiModelConfig.js';
+import { DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, getRuntimeModelConfig } from '../aiModelConfig.js';
 import { createGoogleGenAIClient } from '../lib/googleGenAIClient.js';
 import { ModelClient } from './modelClient.js';
 import { getSmartMoneySignals } from './thirteenFSignalService.js';
@@ -52,6 +53,7 @@ interface InsightsStorePayload {
   lastPatrolledAt: string | null;
   insights: ReadingInsightCard[];
   customSources: ReadingSource[];
+  sourceOverrides: Record<string, Partial<ReadingSource>>;
 }
 
 let cachedStore: InsightsStorePayload | null = null;
@@ -77,6 +79,10 @@ const ensureStoreLoaded = (): InsightsStorePayload => {
           lastPatrolledAt: parsed.lastPatrolledAt || null,
           insights: parsed.insights,
           customSources: Array.isArray(parsed.customSources) ? parsed.customSources : [],
+          sourceOverrides:
+            parsed.sourceOverrides && typeof parsed.sourceOverrides === 'object'
+              ? parsed.sourceOverrides
+              : {},
         };
         return cachedStore;
       }
@@ -90,6 +96,7 @@ const ensureStoreLoaded = (): InsightsStorePayload => {
     lastPatrolledAt: null,
     insights: [...INITIAL_SEED_INSIGHTS],
     customSources: [],
+    sourceOverrides: {},
   };
   persistStore(cachedStore);
   return cachedStore;
@@ -106,14 +113,94 @@ const persistStore = (store: InsightsStorePayload): void => {
 
 export const getReadingSources = (): ReadingSource[] => {
   const store = ensureStoreLoaded();
-  return [...READING_SOURCES_SEED, ...store.customSources];
+  const overrides = store.sourceOverrides || {};
+  const seedWithOverrides = READING_SOURCES_SEED.map((src) =>
+    overrides[src.id] ? { ...src, ...overrides[src.id], id: src.id } : src
+  );
+  return [...seedWithOverrides, ...store.customSources];
 };
 
 const findReadingSourceById = (id: string | undefined): ReadingSource | undefined => {
   if (!id) return undefined;
-  if (READING_SOURCE_MAP[id]) return READING_SOURCE_MAP[id];
-  const store = ensureStoreLoaded();
-  return store.customSources.find((s) => s.id === id);
+  return getReadingSources().find((s) => s.id === id);
+};
+
+const groupLabelCn = (group: ReadingSourceGroup): string => {
+  if (group === 'VALUE') return '深度价值与资源';
+  if (group === 'MACRO') return '宏观与大行框架';
+  if (group === 'PHASE2_RESERVED') return 'Phase 2 数据源';
+  return '成长与商业模式';
+};
+
+const generateInstitutionDescriptionWithDeepSeek = async (params: {
+  name: string;
+  shortName: string;
+  group: ReadingSourceGroup;
+  url: string | null;
+  linkedCik: string | null;
+  linkedInstitutionName: string | null;
+}): Promise<string> => {
+  const fallback = params.linkedCik
+    ? `${params.name}（${groupLabelCn(params.group)}），已绑定 SEC 13F（CIK ${params.linkedCik}），支持评论与持仓交叉印证。`
+    : `${params.name}（${groupLabelCn(params.group)}），聚焦该风格领域的公开市场评论与投资研究。`;
+
+  if (!DEEPSEEK_API_KEY) {
+    return fallback;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const prompt = [
+      `请用一句精炼、专业、客观的中文（25~48字）介绍以下投资/投研机构的核心风格与关注方向，不要加引号、前缀或多余解释：`,
+      `- 机构名称：${params.name}${params.shortName && params.shortName !== params.name ? `（简称：${params.shortName}）` : ''}`,
+      `- 风格分组：${groupLabelCn(params.group)}`,
+      params.url ? `- 官网/评论页：${params.url}` : '',
+      params.linkedInstitutionName ? `- 绑定 13F 主体：${params.linkedInstitutionName}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const res = await fetch(DEEPSEEK_BASE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        temperature: 0.3,
+        max_tokens: 120,
+        messages: [
+          {
+            role: 'system',
+            content: '你是资深的买方投研编辑，擅长用一句话精准概括全球知名投资机构的风格与特色。',
+          },
+          { role: 'user', content: prompt },
+        ],
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return fallback;
+    }
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const raw = (json?.choices?.[0]?.message?.content || '')
+      .replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (raw.length >= 6 && raw.length <= 120) {
+      return raw;
+    }
+    return fallback;
+  } catch (err) {
+    console.warn('[reading-insights] DeepSeek institution bio failed:', err);
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const normalizeOptionalUrl = (raw: string | undefined | null): string | null => {
@@ -150,9 +237,9 @@ const makeCustomSourceSlug = (name: string, existingIds: Set<string>): string =>
   return `${base}-${suffix}`;
 };
 
-export const createCustomReadingSource = (
+export const createCustomReadingSource = async (
   input: CreateReadingSourceRequest
-): ReadingSource => {
+): Promise<ReadingSource> => {
   const name = (input.name ?? '').trim();
   if (!name) {
     throw new Error('请填写机构名称');
@@ -194,9 +281,14 @@ export const createCustomReadingSource = (
 
   const descriptionCn =
     (input.descriptionCn ?? '').trim() ||
-    (linkedCik
-      ? `用户自定义机构信源（已绑定 SEC 13F CIK ${linkedCik}），支持投喂与 13F 交叉验证。`
-      : '用户自定义机构信源，支持文章/PDF/YouTube 投喂与公开巡检。');
+    (await generateInstitutionDescriptionWithDeepSeek({
+      name,
+      shortName,
+      group,
+      url: normalizedUrl,
+      linkedCik,
+      linkedInstitutionName,
+    }));
 
   const source: ReadingSource = {
     id,
@@ -217,6 +309,138 @@ export const createCustomReadingSource = (
   store.customSources = [...store.customSources, source];
   persistStore(store);
   return source;
+};
+
+export const updateReadingSource = async (
+  id: string,
+  input: UpdateReadingSourceRequest
+): Promise<ReadingSource> => {
+  const store = ensureStoreLoaded();
+  const customIdx = store.customSources.findIndex((s) => s.id === id);
+  const seedBase = READING_SOURCE_MAP[id];
+  const current =
+    customIdx >= 0
+      ? store.customSources[customIdx]!
+      : seedBase
+        ? { ...seedBase, ...(store.sourceOverrides?.[id] ?? {}), id: seedBase.id }
+        : null;
+
+  if (!current) {
+    throw new Error('未找到该机构信源');
+  }
+
+  const name = input.name !== undefined ? input.name.trim() : current.name;
+  if (!name) {
+    throw new Error('机构名称不能为空');
+  }
+  const shortName =
+    input.shortName !== undefined ? input.shortName.trim() || name : current.shortName;
+
+  const validGroups: ReadingSourceGroup[] = ['GROWTH', 'VALUE', 'MACRO', 'PHASE2_RESERVED'];
+  const group: ReadingSourceGroup =
+    input.group && validGroups.includes(input.group) ? input.group : current.group;
+
+  let urls = current.urls;
+  if (input.url !== undefined) {
+    const trimmed = input.url.trim();
+    if (!trimmed) {
+      urls = [];
+    } else {
+      const normalizedUrl = normalizeOptionalUrl(trimmed);
+      if (!normalizedUrl) {
+        throw new Error('官网链接格式不正确，请输入有效的 http/https 地址');
+      }
+      const rest = current.urls.slice(1).filter((u) => u !== normalizedUrl);
+      urls = [normalizedUrl, ...rest];
+    }
+  }
+
+  let feedUrl: string | null | undefined = current.feedUrl;
+  if (input.feedUrl !== undefined) {
+    const trimmed = input.feedUrl.trim();
+    if (!trimmed) {
+      feedUrl = null;
+    } else {
+      const normalizedFeed = normalizeOptionalUrl(trimmed);
+      if (!normalizedFeed) {
+        throw new Error('RSS/Atom 订阅链接格式不正确');
+      }
+      feedUrl = normalizedFeed;
+    }
+  }
+
+  const linkedCik =
+    input.linkedCik !== undefined ? normalizeOptionalCik(input.linkedCik) : current.linkedCik;
+  const linkedInstitutionName =
+    input.linkedInstitutionName !== undefined
+      ? input.linkedInstitutionName?.trim() || (linkedCik ? name : null)
+      : linkedCik
+        ? current.linkedInstitutionName || name
+        : null;
+
+  let ingestionMode: ReadingSourceIngestionMode =
+    input.ingestionMode === 'AUTO_PATROL' || input.ingestionMode === 'MANUAL_CLIP'
+      ? input.ingestionMode
+      : current.ingestionMode;
+  if (ingestionMode === 'AUTO_PATROL' && urls.length === 0 && !feedUrl) {
+    ingestionMode = 'MANUAL_CLIP';
+  }
+
+  const identityChanged =
+    name !== current.name ||
+    group !== current.group ||
+    (urls[0] ?? null) !== (current.urls[0] ?? null) ||
+    linkedCik !== current.linkedCik;
+
+  const descriptionCn = identityChanged || !current.descriptionCn?.trim()
+    ? await generateInstitutionDescriptionWithDeepSeek({
+        name,
+        shortName,
+        group,
+        url: urls[0] ?? null,
+        linkedCik,
+        linkedInstitutionName,
+      })
+    : current.descriptionCn;
+
+  const updated: ReadingSource = {
+    ...current,
+    id: current.id,
+    name,
+    shortName,
+    group,
+    urls,
+    feedUrl: feedUrl ?? null,
+    linkedCik,
+    linkedInstitutionName,
+    ingestionMode,
+    descriptionCn,
+    focusStyleCn:
+      input.focusStyleCn !== undefined
+        ? input.focusStyleCn.trim() || current.focusStyleCn
+        : current.focusStyleCn,
+  };
+
+  if (customIdx >= 0) {
+    store.customSources[customIdx] = updated;
+  } else {
+    store.sourceOverrides = store.sourceOverrides || {};
+    store.sourceOverrides[id] = {
+      name: updated.name,
+      shortName: updated.shortName,
+      group: updated.group,
+      urls: updated.urls,
+      feedUrl: updated.feedUrl,
+      linkedCik: updated.linkedCik,
+      linkedInstitutionName: updated.linkedInstitutionName,
+      ingestionMode: updated.ingestionMode,
+      descriptionCn: updated.descriptionCn,
+      focusStyleCn: updated.focusStyleCn,
+    };
+  }
+
+  persistStore(store);
+  return updated;
 };
 
 export const deleteCustomReadingSource = (id: string): boolean => {

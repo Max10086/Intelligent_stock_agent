@@ -50,6 +50,18 @@ export interface CreateReadingSourceRequest {
   focusStyleCn?: string;
 }
 
+export interface UpdateReadingSourceRequest {
+  name?: string;
+  shortName?: string;
+  group?: ReadingSourceGroup;
+  url?: string;
+  feedUrl?: string;
+  linkedCik?: string | null;
+  linkedInstitutionName?: string | null;
+  ingestionMode?: ReadingSourceIngestionMode;
+  focusStyleCn?: string;
+}
+
 export type CommentaryStance = 'BULLISH' | 'CAUTIOUS' | 'NEUTRAL';
 
 export type InsightAssetClass =

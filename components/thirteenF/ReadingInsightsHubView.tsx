@@ -27,6 +27,7 @@ interface ReadingInsightsHubViewProps {
   onPatrolMedia?: () => void;
   onOpenIngestModal: (sourceId?: string) => void;
   onSourceCreated?: (source: ReadingSource, options: { patrolNow: boolean }) => void;
+  onSourceUpdated?: (source: ReadingSource) => void;
   onDeleteCustomSource?: (sourceId: string) => void;
   onDeleteInsight: (id: string) => void;
   onLookupTicker: (ticker: string) => void;
@@ -112,6 +113,7 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
   onPatrolMedia,
   onOpenIngestModal,
   onSourceCreated,
+  onSourceUpdated,
   onDeleteCustomSource,
   onDeleteInsight,
   onLookupTicker,
@@ -122,6 +124,7 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
   const [mediaFilter, setMediaFilter] = useState<MediaModeFilter>('ALL');
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [addSourceModalOpen, setAddSourceModalOpen] = useState(false);
+  const [editingSource, setEditingSource] = useState<ReadingSource | null>(null);
   const [expandedQuoteCards, setExpandedQuoteCards] = useState<Record<string, boolean>>({});
   const [favoriteSourceIds, setFavoriteSourceIds] = useState<string[]>(() =>
     readStringArrayStorage(FAVORITE_SOURCES_STORAGE_KEY)
@@ -420,7 +423,10 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setAddSourceModalOpen(true)}
+                onClick={() => {
+                  setEditingSource(null);
+                  setAddSourceModalOpen(true);
+                }}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EBF3FE] text-[#0066CC] hover:bg-[#DCEBFE] transition-colors"
                 title={isCn ? '新增关注机构' : 'Add institution'}
               >
@@ -531,6 +537,30 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
                         {count}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingSource(src);
+                        setAddSourceModalOpen(true);
+                      }}
+                      className="p-0.5 rounded text-[#C7C7CC] hover:text-[#0066CC] transition-colors"
+                      title={isCn ? '编辑机构信息' : 'Edit institution'}
+                      aria-label={isCn ? `编辑 ${src.shortName}` : `Edit ${src.shortName}`}
+                    >
+                      <svg
+                        className="w-3.5 h-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
+                    </button>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -760,6 +790,31 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                {selectedSource && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSource(selectedSource);
+                      setAddSourceModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] border border-[#D2D2D7] px-3 py-1.5 text-[12px] font-medium transition-colors"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5 text-[#6E6E73]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                    </svg>
+                    <span>{isCn ? '编辑' : 'Edit'}</span>
+                  </button>
+                )}
+
                 {selectedSource && selectedSource.ingestionMode === 'AUTO_PATROL' && (
                   <button
                     type="button"
@@ -1098,7 +1153,11 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
       <AddReadingSourceModal
         open={addSourceModalOpen}
         language={language}
-        onClose={() => setAddSourceModalOpen(false)}
+        editingSource={editingSource}
+        onClose={() => {
+          setAddSourceModalOpen(false);
+          setEditingSource(null);
+        }}
         onCreated={(source, options) => {
           if (groupFilter !== 'ALL' && groupFilter !== source.group) {
             setGroupFilter('ALL');
@@ -1106,6 +1165,9 @@ export const ReadingInsightsHubView: React.FC<ReadingInsightsHubViewProps> = ({
           setMediaFilter('ALL');
           setSelectedSourceId(source.id);
           onSourceCreated?.(source, options);
+        }}
+        onUpdated={(source) => {
+          onSourceUpdated?.(source);
         }}
       />
     </div>

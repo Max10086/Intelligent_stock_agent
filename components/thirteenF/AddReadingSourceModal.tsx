@@ -14,17 +14,22 @@ import { apiFetch, readApiError } from '../../utils/authenticatedFetch.ts';
 interface AddReadingSourceModalProps {
   open: boolean;
   language: Language;
+  editingSource?: ReadingSource | null;
   onClose: () => void;
   onCreated: (source: ReadingSource, options: { patrolNow: boolean }) => void;
+  onUpdated?: (source: ReadingSource) => void;
 }
 
 export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
   open,
   language,
+  editingSource = null,
   onClose,
   onCreated,
+  onUpdated,
 }) => {
   const isCn = language === 'cn';
+  const isEditing = Boolean(editingSource);
   const [name, setName] = useState('');
   const [shortName, setShortName] = useState('');
   const [group, setGroup] = useState<ReadingSourceGroup>('GROWTH');
@@ -33,7 +38,6 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
   const [ingestionMode, setIngestionMode] = useState<ReadingSourceIngestionMode>('AUTO_PATROL');
   const [linkedCik, setLinkedCik] = useState('');
   const [linkedInstitutionName, setLinkedInstitutionName] = useState('');
-  const [descriptionCn, setDescriptionCn] = useState('');
   const [patrolNow, setPatrolNow] = useState(true);
 
   const [cikSearchQuery, setCikSearchQuery] = useState('');
@@ -42,6 +46,38 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingSource) {
+      setName(editingSource.name || '');
+      setShortName(editingSource.shortName || '');
+      setGroup(editingSource.group === 'PHASE2_RESERVED' ? 'GROWTH' : editingSource.group);
+      setUrl(editingSource.urls?.[0] || '');
+      setFeedUrl(editingSource.feedUrl || '');
+      setIngestionMode(
+        editingSource.ingestionMode === 'PHASE2_DATA'
+          ? 'MANUAL_CLIP'
+          : editingSource.ingestionMode
+      );
+      setLinkedCik(editingSource.linkedCik || '');
+      setLinkedInstitutionName(editingSource.linkedInstitutionName || '');
+      setPatrolNow(false);
+    } else {
+      setName('');
+      setShortName('');
+      setGroup('GROWTH');
+      setUrl('');
+      setFeedUrl('');
+      setIngestionMode('AUTO_PATROL');
+      setLinkedCik('');
+      setLinkedInstitutionName('');
+      setPatrolNow(true);
+    }
+    setCikSearchQuery('');
+    setCikResults([]);
+    setError(null);
+  }, [open, editingSource]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +120,6 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
     setIngestionMode('AUTO_PATROL');
     setLinkedCik('');
     setLinkedInstitutionName('');
-    setDescriptionCn('');
     setPatrolNow(true);
     setCikSearchQuery('');
     setCikResults([]);
@@ -105,15 +140,17 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
         name: name.trim(),
         shortName: shortName.trim() || undefined,
         group,
-        url: url.trim() || undefined,
-        feedUrl: feedUrl.trim() || undefined,
+        url: isEditing ? url.trim() : url.trim() || undefined,
+        feedUrl: isEditing ? feedUrl.trim() : feedUrl.trim() || undefined,
         ingestionMode: hasAutoUrl ? ingestionMode : 'MANUAL_CLIP',
         linkedCik: linkedCik.trim() || null,
         linkedInstitutionName: linkedInstitutionName.trim() || null,
-        descriptionCn: descriptionCn.trim() || undefined,
       };
-      const res = await apiFetch('/api/13f/insights/sources', {
-        method: 'POST',
+      const endpoint = isEditing
+        ? `/api/13f/insights/sources/${encodeURIComponent(editingSource!.id)}`
+        : '/api/13f/insights/sources';
+      const res = await apiFetch(endpoint, {
+        method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -121,12 +158,26 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
         throw new Error(await readApiError(res));
       }
       const json = (await res.json()) as { ok: boolean; data: ReadingSource };
-      const shouldPatrol =
-        patrolNow && json.data.ingestionMode === 'AUTO_PATROL' && hasAutoUrl;
-      onCreated(json.data, { patrolNow: shouldPatrol });
+      if (isEditing) {
+        onUpdated?.(json.data);
+      } else {
+        const shouldPatrol =
+          patrolNow && json.data.ingestionMode === 'AUTO_PATROL' && hasAutoUrl;
+        onCreated(json.data, { patrolNow: shouldPatrol });
+      }
       resetAndClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : isCn ? '新增机构失败' : 'Failed to add source');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isCn
+            ? isEditing
+              ? '更新机构失败'
+              : '新增机构失败'
+            : isEditing
+              ? 'Failed to update source'
+              : 'Failed to add source'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -144,12 +195,22 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
         <div className="px-5 py-4 border-b border-[#F0F0F5] flex items-center justify-between">
           <div>
             <h3 className="text-[17px] font-semibold text-[#1D1D1F]">
-              {isCn ? '新增关注机构信源' : 'Add Institutional Source'}
+              {isEditing
+                ? isCn
+                  ? '编辑机构信源'
+                  : 'Edit Institutional Source'
+                : isCn
+                  ? '新增关注机构信源'
+                  : 'Add Institutional Source'}
             </h3>
             <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              {isCn
-                ? '添加后自动接入机构列表、10 秒投喂剪藏舱、公开巡检及 13F 交叉验证'
-                : 'Seamlessly integrates with patrol, 10-second drop box, and 13F cross-verification.'}
+              {isEditing
+                ? isCn
+                  ? '修改机构信息后自动保存，变更名称/分组/官网/13F 绑定时将自动调用 DeepSeek 更新简介'
+                  : 'Changes save immediately; DeepSeek auto-updates the one-line bio when details change.'
+                : isCn
+                  ? '添加后自动接入机构列表、10 秒投喂剪藏舱、公开巡检及 13F 交叉验证'
+                  : 'Seamlessly integrates with patrol, 10-second drop box, and 13F cross-verification.'}
             </p>
           </div>
           <button
@@ -338,24 +399,13 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-[12px] font-medium text-[#1D1D1F] mb-1">
-              {isCn ? '机构简介 / 关注方向（选填）' : 'Notes / Focus Style (Optional)'}
-            </label>
-            <input
-              type="text"
-              value={descriptionCn}
-              onChange={(e) => setDescriptionCn(e.target.value)}
-              placeholder={
-                isCn
-                  ? '例如：聚焦高质量复合增长与事件驱动机会的集中持股对冲基金'
-                  : 'Brief description of investment style'
-              }
-              className="w-full rounded-xl border border-[#D2D2D7] bg-[#F5F5F7]/60 px-3 py-2 text-[13px] text-[#1D1D1F] focus:bg-white focus:border-[#0066CC] focus:outline-none"
-            />
+          <div className="rounded-xl bg-[#EBF3FE]/65 border border-[#0066CC]/20 px-3 py-2 text-[11.5px] text-[#004999]">
+            {isCn
+              ? '✨ 机构一句话简介无需手动填写：保存时将自动调用内置 DeepSeek 模型生成（编辑关键信息时自动更新）。'
+              : '✨ One-sentence institution bio is auto-generated by the built-in DeepSeek model upon saving.'}
           </div>
 
-          {hasAutoUrl && ingestionMode === 'AUTO_PATROL' && (
+          {!isEditing && hasAutoUrl && ingestionMode === 'AUTO_PATROL' && (
             <label className="flex items-center gap-2 text-[12.5px] text-[#1D1D1F] cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -392,11 +442,17 @@ export const AddReadingSourceModal: React.FC<AddReadingSourceModalProps> = ({
             >
               {submitting
                 ? isCn
-                  ? '添加中...'
-                  : 'Adding...'
+                  ? isEditing
+                    ? '保存并生成简介中...'
+                    : '添加并生成简介中...'
+                  : 'Saving...'
                 : isCn
-                ? '确认新增机构'
-                : 'Add Institution'}
+                  ? isEditing
+                    ? '保存修改'
+                    : '确认新增机构'
+                  : isEditing
+                    ? 'Save Changes'
+                    : 'Add Institution'}
             </button>
           </div>
         </form>

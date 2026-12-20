@@ -478,6 +478,17 @@ export const ThirteenFTrackerPage: React.FC<ThirteenFTrackerPageProps> = ({
     [handlePatrolSources]
   );
 
+  const handleReadingSourceUpdated = useCallback((updated: ReadingSource) => {
+    setInsightsData(prev =>
+      prev
+        ? {
+            ...prev,
+            sources: prev.sources.map(s => (s.id === updated.id ? updated : s)),
+          }
+        : prev
+    );
+  }, []);
+
   const handleDeleteCustomSource = useCallback(async (sourceId: string) => {
     try {
       const res = await apiFetch(`/api/13f/insights/sources/${encodeURIComponent(sourceId)}`, {
@@ -591,6 +602,7 @@ export const ThirteenFTrackerPage: React.FC<ThirteenFTrackerPageProps> = ({
               handleOpenIngestModal(sourceId ? { sourceId } : undefined)
             }
             onSourceCreated={handleReadingSourceCreated}
+            onSourceUpdated={handleReadingSourceUpdated}
             onDeleteCustomSource={sourceId => void handleDeleteCustomSource(sourceId)}
             onDeleteInsight={id => void handleDeleteInsight(id)}
             onLookupTicker={onLookupTicker}

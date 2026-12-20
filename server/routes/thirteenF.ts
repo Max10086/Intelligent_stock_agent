@@ -57,6 +57,7 @@ import {
   ingestCustomCommentary,
   listReadingInsights,
   patrolOpenSources,
+  updateReadingSource,
 } from '../services/readingInsightsService.js';
 import {
   assessTickerQuantAsymmetry,
@@ -72,6 +73,7 @@ import { patrolMediaChannels } from '../services/mediaInsightsService.js';
 import type {
   CreateReadingSourceRequest,
   IngestCommentaryRequest,
+  UpdateReadingSourceRequest,
 } from '../../types/convictionFunnel.js';
 import type { ThirteenFUserTrackerState } from '../../types/thirteenF.js';
 
@@ -737,16 +739,30 @@ router.post('/insights/patrol-media', async (req, res) => {
   }
 });
 
-router.post('/insights/sources', (req, res) => {
+router.post('/insights/sources', async (req, res) => {
   try {
     const body = (req.body ?? {}) as CreateReadingSourceRequest;
-    const data = createCustomReadingSource(body);
+    const data = await createCustomReadingSource(body);
     res.json({ ok: true, data });
   } catch (error) {
     console.error('[13f] create custom source failed:', error);
     res.status(400).json({
       ok: false,
       error: error instanceof Error ? error.message : 'Failed to create reading source',
+    });
+  }
+});
+
+router.put('/insights/sources/:id', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as UpdateReadingSourceRequest;
+    const data = await updateReadingSource(req.params.id, body);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] update reading source failed:', error);
+    res.status(400).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to update reading source',
     });
   }
 });
