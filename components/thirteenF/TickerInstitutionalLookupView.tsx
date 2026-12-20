@@ -98,6 +98,13 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
   const [scanProgress, setScanProgress] = useState<BatchScanProgress | null>(null);
   const scanCancelRef = useRef(false);
   const lastScanScopeRef = useRef<'featured' | 'all'>('featured');
+  const resultsAnchorRef = useRef<HTMLDivElement>(null);
+
+  const scrollToResults = useCallback(() => {
+    window.setTimeout(() => {
+      resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, []);
 
   const loadSavedSummaries = useCallback(async () => {
     try {
@@ -558,6 +565,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
       setSelectedHistoryDate(null);
       setRefreshNonce(0);
       setActiveTicker(norm);
+      scrollToResults();
     }
   };
 
@@ -618,9 +626,34 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-[#1D1D1F] text-white text-xs font-semibold hover:bg-[#0066CC] transition-colors"
+            disabled={!query.trim() || loading}
+            aria-busy={loading}
+            className={`inline-flex items-center justify-center gap-1.5 min-w-[96px] px-4 py-2 rounded-xl text-white text-xs font-semibold transition-all shrink-0 ${
+              loading
+                ? 'bg-[#0066CC] cursor-wait opacity-90 shadow-xs'
+                : 'bg-[#1D1D1F] hover:bg-[#0066CC] disabled:opacity-45 disabled:hover:bg-[#1D1D1F]'
+            }`}
           >
-            {language === 'cn' ? '分析个股' : 'Analyze'}
+            {loading && (
+              <svg
+                className="w-3.5 h-3.5 animate-spin shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+              >
+                <path d="M21 12a9 9 0 1 1-9-9" />
+              </svg>
+            )}
+            <span>
+              {loading
+                ? language === 'cn'
+                  ? `分析中…`
+                  : 'Analyzing…'
+                : language === 'cn'
+                  ? '分析个股'
+                  : 'Analyze'}
+            </span>
           </button>
         </form>
 
@@ -781,7 +814,8 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
         </div>
       )}
 
-      {!activeTicker && !loading && (
+      <div ref={resultsAnchorRef} className="scroll-mt-20 space-y-4">
+        {!activeTicker && !loading && (
         <div className="rounded-2xl ta-surface border border-[#E5E5EA] p-8 text-center space-y-1.5">
           <p className="text-[14px] font-medium text-[#1D1D1F]">
             {language === 'cn'
@@ -796,13 +830,24 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
         </div>
       )}
 
-      {loading && (
-        <div className="rounded-2xl ta-surface p-10 text-center text-sm text-[#6E6E73]">
-          {language === 'cn'
-            ? `正在扫描关注机构中持有 ${activeTicker} 的仓位与估算成本…`
-            : `Scanning tracked institutions holding ${activeTicker}…`}
-        </div>
-      )}
+        {loading && (
+          <div className="rounded-2xl ta-surface border border-[#0066CC]/25 p-10 flex flex-col items-center justify-center gap-2.5 text-center text-sm text-[#0066CC]">
+            <svg
+              className="w-5 h-5 animate-spin"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+            >
+              <path d="M21 12a9 9 0 1 1-9-9" />
+            </svg>
+            <span>
+              {language === 'cn'
+                ? `正在扫描关注机构中持有 ${activeTicker} 的仓位与估算成本…`
+                : `Scanning tracked institutions holding ${activeTicker}…`}
+            </span>
+          </div>
+        )}
 
       {error && !loading && (
         <div className="rounded-2xl ta-surface p-6 text-sm text-[#D93025]">{error}</div>
@@ -1223,6 +1268,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           </div>
         </>
       )}
+      </div>
     </div>
   );
 };
