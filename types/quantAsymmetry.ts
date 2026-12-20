@@ -205,6 +205,7 @@ export interface FeaturedScanResponse {
   snapshotDate: string;
   quarter: string;
   featuredInstitutionCount: number;
+  featuredInstitutionCiks?: string[];
   featuredInstitutionNames: string[];
   totalCandidatesFound: number;
   scannedCount: number;

@@ -55,6 +55,7 @@ const todayLocalDate = (): string => {
 interface TickerInstitutionalLookupViewProps {
   language: Language;
   ciks: string[];
+  watchlistInstitutions?: Array<{ cik: string; name: string }>;
   featuredCiks?: string[];
   initialTicker?: string | null;
   isInWatchpool: (ticker: string) => boolean;
@@ -65,9 +66,12 @@ interface TickerInstitutionalLookupViewProps {
 
 const POPULAR_TICKERS = ['AAPL', 'NVDA', 'MSFT', 'UBER', 'AMZN', 'META', 'TSM', 'OXY'];
 
+const normCik10 = (cik: string): string => cik.replace(/\D/g, '').padStart(10, '0');
+
 export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupViewProps> = ({
   language,
   ciks,
+  watchlistInstitutions = [],
   featuredCiks = [],
   initialTicker,
   isInWatchpool,
@@ -171,6 +175,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           data: {
             quarter: string;
             institutionCount: number;
+            institutionCiks?: string[];
             institutionNames: string[];
             candidates: Array<{
               ticker: string;
@@ -186,7 +191,13 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           };
         };
 
-        const { quarter, institutionCount, institutionNames, candidates } = candJson.data;
+        const {
+          quarter,
+          institutionCount,
+          institutionCiks = [],
+          institutionNames,
+          candidates,
+        } = candJson.data;
         const total = candidates.length;
         setScanProgress({ done: 0, total, currentTickers: [], modeLabel });
 
@@ -207,6 +218,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           snapshotDate: todayLocalDate(),
           quarter,
           featuredInstitutionCount: institutionCount,
+          featuredInstitutionCiks: institutionCiks.length > 0 ? institutionCiks : targetCiks.map(normCik10),
           featuredInstitutionNames: institutionNames,
           totalCandidatesFound: total,
           scannedCount,
@@ -320,6 +332,272 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
     },
     [featuredCiks, ciks, language]
   );
+
+  const missingInstitutions = useMemo(() => {
+    if (!featuredScan || watchlistInstitutions.length === 0) return [];
+    // Only show incremental sync hint when current summary looks like a full/multi-institution scan
+    const coveredCiks = new Set<string>();
+    for (const c of featuredScan.featuredInstitutionCiks ?? []) {
+      coveredCiks.add(normCik10(c));
+    }
+    const allItems = [
+      ...featuredScan.groups.ge5x,
+      ...featuredScan.groups.between3x5x,
+      ...featuredScan.groups.between1x3x,
+      ...featuredScan.groups.lt1x,
+    ];
+    for (const item of allItems) {
+      for (const b of item.featuredBuyers) {
+        if (b.cik) coveredCiks.add(normCik10(b.cik));
+      }
+    }
+    const coveredNamesLower = new Set(
+      (featuredScan.featuredInstitutionNames ?? []).map((n) => n.trim().toLowerCase())
+    );
+
+    return watchlistInstitutions.filter((inst) => {
+      const c10 = normCik10(inst.cik);
+      if (coveredCiks.has(c10)) return false;
+      const lowerName = inst.name.trim().toLowerCase();
+      if (lowerName && coveredNamesLower.has(lowerName)) return false;
+      // Soft prefix match for legacy snapshots (e.g. "Lazard Asset Management LLC" vs "Lazard")
+      const firstWord = lowerName.split(/[\s,.]+/)[0];
+      if (firstWord && firstWord.length >= 4) {
+        for (const existing of coveredNamesLower) {
+          if (existing.includes(firstWord)) return false;
+        }
+      }
+      return true;
+    });
+  }, [featuredScan, watchlistInstitutions]);
+
+  const handleIncrementalScanMissing = useCallback(async () => {
+    if (!featuredScan || missingInstitutions.length === 0) return;
+    const missingCiks = missingInstitutions.map((i) => i.cik);
+
+    scanCancelRef.current = false;
+    setFeaturedScanning(true);
+    setFeaturedScanError(null);
+    const modeLabel =
+      language === 'cn'
+        ? `增量补扫新增机构 (${missingCiks.length}家)`
+        : `Incremental Sync (${missingCiks.length} funds)`;
+    setScanProgress({ done: 0, total: 0, currentTickers: [], modeLabel });
+
+    try {
+      const candRes = await apiFetch('/api/13f/tickers/buys-candidates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ciks: missingCiks }),
+      });
+      if (!candRes.ok) throw new Error(await readApiError(candRes));
+      const candJson = (await candRes.json()) as {
+        ok: boolean;
+        data: {
+          quarter: string;
+          institutionCount: number;
+          institutionCiks?: string[];
+          institutionNames: string[];
+          candidates: Array<{
+            ticker: string;
+            companyName: string;
+            sector: string;
+            quarter: string;
+            featuredBuyers: FeaturedScanBuyerRef[];
+            newCount: number;
+            addCount: number;
+            maxBuyerWeightPct: number;
+            totalBuyValueUsd: number;
+          }>;
+        };
+      };
+
+      const {
+        institutionCiks = [],
+        institutionNames,
+        candidates,
+      } = candJson.data;
+
+      // Index existing items by ticker so we merge buyers without re-running SEC XBRL
+      const itemMap = new Map<string, FeaturedScanItem>();
+      for (const item of [
+        ...featuredScan.groups.ge5x,
+        ...featuredScan.groups.between3x5x,
+        ...featuredScan.groups.between1x3x,
+        ...featuredScan.groups.lt1x,
+      ]) {
+        itemMap.set(item.ticker.toUpperCase(), {
+          ...item,
+          featuredBuyers: [...item.featuredBuyers],
+        });
+      }
+
+      const brandNewCandidates: typeof candidates = [];
+      for (const cand of candidates) {
+        const key = cand.ticker.toUpperCase();
+        const existing = itemMap.get(key);
+        if (!existing) {
+          brandNewCandidates.push(cand);
+          continue;
+        }
+        const existingCiks = new Set(existing.featuredBuyers.map((b) => normCik10(b.cik)));
+        let changed = false;
+        for (const buyer of cand.featuredBuyers) {
+          if (!existingCiks.has(normCik10(buyer.cik))) {
+            existing.featuredBuyers.push(buyer);
+            if (buyer.action === 'NEW') existing.newCount += 1;
+            else existing.addCount += 1;
+            existing.maxBuyerWeightPct = Math.max(existing.maxBuyerWeightPct, buyer.weightPct);
+            existing.totalBuyValueUsd += buyer.marketValueUsd;
+            changed = true;
+          }
+        }
+        if (changed) {
+          existing.featuredBuyers.sort((a, b) => b.weightPct - a.weightPct);
+        }
+      }
+
+      const sortByRrDesc = (a: FeaturedScanItem, b: FeaturedScanItem) => {
+        const ra = a.riskRewardRatio ?? -1;
+        const rb = b.riskRewardRatio ?? -1;
+        if (rb !== ra) return rb - ra;
+        return b.maxBuyerWeightPct - a.maxBuyerWeightPct;
+      };
+
+      const mergedCiks = [
+        ...new Set([
+          ...(featuredScan.featuredInstitutionCiks ?? []).map(normCik10),
+          ...(institutionCiks.length > 0 ? institutionCiks : missingCiks).map(normCik10),
+        ]),
+      ];
+      const mergedNames = [
+        ...new Set([...(featuredScan.featuredInstitutionNames ?? []), ...institutionNames]),
+      ];
+
+      const buildMergedSummary = (evaluatedBrandNew: number): FeaturedScanResponse => {
+        const ge5x: FeaturedScanItem[] = [];
+        const between3x5x: FeaturedScanItem[] = [];
+        const between1x3x: FeaturedScanItem[] = [];
+        const lt1x: FeaturedScanItem[] = [];
+        for (const item of itemMap.values()) {
+          if (item.bucket === 'GE_5X') ge5x.push(item);
+          else if (item.bucket === 'BETWEEN_3X_5X') between3x5x.push(item);
+          else if (item.bucket === 'BETWEEN_1X_3X') between1x3x.push(item);
+          else lt1x.push(item);
+        }
+        return {
+          ...featuredScan,
+          scannedAt: new Date().toISOString(),
+          snapshotDate: todayLocalDate(),
+          featuredInstitutionCount: mergedNames.length,
+          featuredInstitutionCiks: mergedCiks,
+          featuredInstitutionNames: mergedNames,
+          totalCandidatesFound: itemMap.size + Math.max(0, brandNewCandidates.length - evaluatedBrandNew),
+          scannedCount: itemMap.size,
+          counts: {
+            ge5x: ge5x.length,
+            between3x5x: between3x5x.length,
+            between1x3x: between1x3x.length,
+            lt1x: lt1x.length,
+            lt3x: between1x3x.length + lt1x.length,
+          },
+          groups: {
+            ge5x: ge5x.sort(sortByRrDesc),
+            between3x5x: between3x5x.sort(sortByRrDesc),
+            between1x3x: between1x3x.sort(sortByRrDesc),
+            lt1x: lt1x.sort(sortByRrDesc),
+          },
+        };
+      };
+
+      // Only evaluate brand-new tickers in chunks of 10
+      const CHUNK_SIZE = 10;
+      let done = 0;
+      const total = brandNewCandidates.length;
+      setScanProgress({ done: 0, total, currentTickers: [], modeLabel });
+
+      for (let i = 0; i < total; i += CHUNK_SIZE) {
+        if (scanCancelRef.current) break;
+        const chunk = brandNewCandidates.slice(i, i + CHUNK_SIZE);
+        const tickers = chunk.map((c) => c.ticker);
+        setScanProgress({ done, total, currentTickers: tickers, modeLabel });
+
+        let itemsMap: Record<string, QuantAsymmetryAssessment> = {};
+        try {
+          const batchRes = await apiFetch('/api/13f/asymmetry/batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tickers }),
+          });
+          if (batchRes.ok) {
+            const batchJson = (await batchRes.json()) as {
+              ok: boolean;
+              data?: { items?: Record<string, QuantAsymmetryAssessment> };
+            };
+            itemsMap = batchJson.data?.items ?? {};
+          }
+        } catch {
+          // continue next chunk
+        }
+
+        for (const cand of chunk) {
+          const asym = itemsMap[cand.ticker] ?? null;
+          const rr = asym?.status === 'READY' ? asym.riskRewardRatio : null;
+          let bucket: FeaturedScanBucket = 'LT_1X';
+          if (rr !== null && rr >= 5.0) bucket = 'GE_5X';
+          else if (rr !== null && rr >= 3.0) bucket = 'BETWEEN_3X_5X';
+          else if (rr !== null && rr >= 1.0) bucket = 'BETWEEN_1X_3X';
+
+          itemMap.set(cand.ticker.toUpperCase(), {
+            ticker: cand.ticker,
+            companyName: asym?.companyName || cand.companyName,
+            sector: cand.sector,
+            quarter: cand.quarter,
+            featuredBuyers: cand.featuredBuyers,
+            newCount: cand.newCount,
+            addCount: cand.addCount,
+            maxBuyerWeightPct: cand.maxBuyerWeightPct,
+            totalBuyValueUsd: cand.totalBuyValueUsd,
+            status: asym?.status ?? 'INSUFFICIENT_DATA',
+            currentPriceUsd: asym?.currentPriceUsd ?? null,
+            vBearUsd: asym?.vBearUsd ?? null,
+            vBaseUsd: asym?.vBaseUsd ?? null,
+            strikePrice5xUsd: asym?.strikePrice5xUsd ?? null,
+            distanceToStrike5xPct: asym?.distanceToStrike5xPct ?? null,
+            baseUpsidePct: asym?.baseUpsidePct ?? null,
+            effectiveDownsidePct: asym?.effectiveDownsidePct ?? null,
+            riskRewardRatio: rr,
+            suggestedMaxPositionPct: asym?.suggestedMaxPositionPct ?? null,
+            isFragile: Boolean(asym?.fragility?.isFragile),
+            fragilitySummaryCn: asym?.fragility?.summaryCn ?? '暂无财务体检数据',
+            isFinancialModel: Boolean(asym?.isFinancialModel),
+            bucket,
+          });
+        }
+
+        done += chunk.length;
+        setScanProgress({ done, total, currentTickers: tickers, modeLabel });
+        setFeaturedScan(buildMergedSummary(done));
+      }
+
+      const finalSummary = buildMergedSummary(done);
+      setFeaturedScan(finalSummary);
+      await apiFetch('/api/13f/tickers/scan-featured/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ summary: finalSummary, scope: 'all' }),
+      }).catch(() => {
+        // non-blocking
+      });
+    } catch (err) {
+      setFeaturedScanError(
+        err instanceof Error ? err.message : '增量补扫新增机构失败'
+      );
+    } finally {
+      setFeaturedScanning(false);
+      setScanProgress(null);
+    }
+  }, [featuredScan, missingInstitutions, language]);
 
   useEffect(() => {
     if (initialTicker && initialTicker.trim()) {
@@ -745,6 +1023,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
         progress={scanProgress}
         error={featuredScanError}
         activeTicker={activeTicker}
+        missingInstitutions={missingInstitutions}
         onSelectTicker={(sym) => {
           setQuery(sym);
           setSelectedHistoryDate(null);
@@ -752,6 +1031,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
           setActiveTicker(sym);
         }}
         onRescan={() => void runChunkedBuysScan(lastScanScopeRef.current)}
+        onScanMissing={() => void handleIncrementalScanMissing()}
         onCancelScan={() => {
           scanCancelRef.current = true;
         }}

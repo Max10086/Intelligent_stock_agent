@@ -52,7 +52,7 @@ const BUNDLE_NEGATIVE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const YAHOO_429_COOLDOWN_MS = 30 * 60 * 1000;
 const QUOTE_TIMEOUT_MS = 4500;
 const BUNDLE_CONCURRENCY = 10;
-const MAX_SCAN_INSTITUTIONS = 120;
+const MAX_SCAN_INSTITUTIONS = 200;
 const signalsCache = new Map<string, { data: ThirteenFSignalsResponse; cachedAt: number }>();
 const profileCache = new Map<string, { data: ThirteenFInstitutionProfile; cachedAt: number }>();
 const bundleMemCache = new Map<string, { data: InstitutionQuarterBundle; cachedAt: number }>();
@@ -1757,6 +1757,7 @@ export const extractBuysCandidatesForCiks = async (params: {
 }): Promise<{
   quarter: ThirteenFQuarterId;
   institutionCount: number;
+  institutionCiks: string[];
   institutionNames: string[];
   candidates: BuyCandidateRecord[];
 }> => {
@@ -1852,6 +1853,7 @@ export const extractBuysCandidatesForCiks = async (params: {
   return {
     quarter: latestQuarter,
     institutionCount: bundles.length,
+    institutionCiks: bundles.map((b) => b.cik),
     institutionNames: bundles.map((b) => b.name),
     candidates,
   };
@@ -2046,6 +2048,7 @@ export const scanFeaturedBuysAsymmetry = async (params: {
     snapshotDate,
     quarter: latestQuarter,
     featuredInstitutionCount: bundles.length,
+    featuredInstitutionCiks: bundles.map((b) => b.cik),
     featuredInstitutionNames: bundles.map((b) => b.name),
     totalCandidatesFound: allCandidates.length,
     scannedCount: targetCandidates.length,

@@ -20,8 +20,10 @@ interface FeaturedBuysScanSummaryProps {
   progress?: BatchScanProgress | null;
   error: string | null;
   activeTicker: string;
+  missingInstitutions?: Array<{ cik: string; name: string }>;
   onSelectTicker: (ticker: string) => void;
   onRescan: () => void;
+  onScanMissing?: () => void;
   onCancelScan?: () => void;
 }
 
@@ -34,8 +36,10 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
   progress = null,
   error,
   activeTicker,
+  missingInstitutions = [],
   onSelectTicker,
   onRescan,
+  onScanMissing,
   onCancelScan,
 }) => {
   const isCn = language === 'cn';
@@ -286,6 +290,40 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
       {error && (
         <div className="rounded-xl bg-[#FDECEC] border border-[#D93025]/25 px-3 py-2 text-[12px] text-[#D93025]">
           {error}
+        </div>
+      )}
+
+      {/* Newly added institutions not yet merged into the saved snapshot */}
+      {!scanning && missingInstitutions.length > 0 && onScanMissing && (
+        <div className="rounded-xl bg-[#FEF3C7]/80 border border-[#F59E0B]/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <div className="min-w-0">
+            <span className="font-semibold">
+              {isCn
+                ? `检测到 ${missingInstitutions.length} 家新增机构尚未纳入当前汇总：`
+                : `${missingInstitutions.length} newly added institution(s) not yet in this summary: `}
+            </span>
+            <span className="truncate">
+              {missingInstitutions
+                .slice(0, 4)
+                .map((i) => i.name)
+                .join('、')}
+              {missingInstitutions.length > 4
+                ? isCn
+                  ? ` 等 ${missingInstitutions.length} 家`
+                  : ` +${missingInstitutions.length - 4} more`
+                : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onScanMissing}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1D1D1F] hover:bg-[#0066CC] text-white text-[11.5px] font-semibold transition-colors shrink-0"
+          >
+            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>{isCn ? '增量补扫并合并' : 'Incremental Sync'}</span>
+          </button>
         </div>
       )}
 

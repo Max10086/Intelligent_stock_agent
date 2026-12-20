@@ -616,6 +616,7 @@ export const ThirteenFTrackerPage: React.FC<ThirteenFTrackerPageProps> = ({
           <TickerInstitutionalLookupView
             language={language}
             ciks={watchlistCikArray}
+            watchlistInstitutions={tracker.watchlist.map(i => ({ cik: i.cik, name: i.name }))}
             featuredCiks={tracker.featuredInstitutions.map(i => i.cik)}
             initialTicker={lookupTicker}
             isInWatchpool={isInWatchpool}
