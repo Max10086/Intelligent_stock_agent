@@ -194,7 +194,7 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
             </div>
             {progress.currentTickers.length > 0 && (
               <div className="text-[11px] text-[#6E6E73] font-mono">
-                {isCn ? '正在反查：' : 'Evaluating: '}
+                {isCn ? '正在分析：' : 'Evaluating: '}
                 {progress.currentTickers.join(', ')}
               </div>
             )}
@@ -247,7 +247,7 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
             {isCn ? '扫描时间：' : 'Scanned: '}
             {new Date(data.scannedAt).toLocaleString()}
             {isCn
-              ? ' · 点击任意标的即可在下方展开完整机构反查与上下行细节'
+              ? ' · 点击任意标的即可在下方展开完整机构分析与上下行细节'
               : ' · Click any ticker to inspect below'}
           </p>
         </div>

@@ -100,8 +100,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     },
     {
       id: 'ticker',
-      labelCn: '反查',
-      labelEn: 'Lookup',
+      labelCn: '分析',
+      labelEn: 'Analyze',
       icon: (
         <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="7" />

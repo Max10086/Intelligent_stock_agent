@@ -207,7 +207,7 @@ export const OpportunityWatchpoolView: React.FC<OpportunityWatchpoolViewProps> =
         </h2>
         <p className="text-sm text-[#6E6E73] max-w-md mx-auto leading-relaxed">
           {language === 'cn'
-            ? '在「聪明钱信号」或「个股反查」中点击「+ 观察池」，即可留存加入时的股价与机构成本快照，持续跟踪回调买点与机构撤退预警。'
+            ? '在「聪明钱信号」或「分析」中点击「+ 观察池」，即可留存加入时的股价与机构成本快照，持续跟踪回调买点与机构撤退预警。'
             : 'Add tickers from Smart Money Signals or Ticker Lookup to track price pullbacks toward institutional cost and monitor exit alerts.'}
         </p>
         <button

@@ -124,7 +124,7 @@ export const CommandSpotlightModal: React.FC<CommandSpotlightModalProps> = ({
               >
                 <span className="font-medium text-[#1D1D1F]">
                   {language === 'cn'
-                    ? `反查「${normalizedTicker || trimmed}」谁在持有及机构成本`
+                    ? `分析「${normalizedTicker || trimmed}」谁在持有及机构成本`
                     : `Lookup institutional holders & cost for ${normalizedTicker || trimmed}`}
                 </span>
                 <span className="text-xs text-[#0066CC] font-medium">↵</span>

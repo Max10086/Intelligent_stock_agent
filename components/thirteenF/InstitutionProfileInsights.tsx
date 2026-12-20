@@ -265,7 +265,7 @@ export const InstitutionProfileInsights: React.FC<InstitutionProfileInsightsProp
               {language === 'cn' ? '持仓权重 × 本季调仓热力图' : 'Weight × Quarterly Action Map'}
             </h3>
             <span className="text-xs text-[#86868B]">
-              {language === 'cn' ? '点击色块反查机构共识' : 'Click tile to lookup'}
+              {language === 'cn' ? '点击色块分析机构共识' : 'Click tile to analyze'}
             </span>
           </div>
 

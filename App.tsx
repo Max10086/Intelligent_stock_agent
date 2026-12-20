@@ -754,7 +754,7 @@ const App: React.FC = () => {
                       : 'Institution Explorer'
                     : primarySection === 'ticker'
                       ? language === 'cn'
-                        ? '个股机构反查'
+                        ? '个股分析'
                         : 'Ticker Institutional Lookup'
                       : primarySection === 'watchpool'
                         ? language === 'cn'

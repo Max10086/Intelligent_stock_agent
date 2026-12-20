@@ -75,8 +75,8 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
   onOpenInstitution,
   onLaunchAiResearch,
 }) => {
-  const [query, setQuery] = useState(initialTicker || 'AAPL');
-  const [activeTicker, setActiveTicker] = useState(initialTicker || 'AAPL');
+  const [query, setQuery] = useState(initialTicker || '');
+  const [activeTicker, setActiveTicker] = useState(initialTicker || '');
   const [data, setData] = useState<ThirteenFTickerLookupResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -612,7 +612,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={
-              language === 'cn' ? '输入美股代码反查（如 UBER / NVDA）' : 'Enter ticker (e.g. UBER, NVDA)'
+              language === 'cn' ? '输入美股代码分析（如 UBER / NVDA）' : 'Enter ticker (e.g. UBER, NVDA)'
             }
             className="flex-1 rounded-xl bg-[#F5F5F7] px-3.5 py-2 text-sm font-mono uppercase text-[#1D1D1F] placeholder:normal-case placeholder:font-sans placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
           />
@@ -620,7 +620,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             type="submit"
             className="px-4 py-2 rounded-xl bg-[#1D1D1F] text-white text-xs font-semibold hover:bg-[#0066CC] transition-colors"
           >
-            {language === 'cn' ? '反查机构' : 'Lookup'}
+            {language === 'cn' ? '分析个股' : 'Analyze'}
           </button>
         </form>
 
@@ -660,7 +660,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1D1D1F] hover:bg-[#3A3A3C] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors"
             title={
               language === 'cn'
-                ? '一键拉取全部关注机构最新一季的所有建仓与增仓公司，逐批自动反查并归入分组汇总'
+                ? '一键拉取全部关注机构最新一季的所有建仓与增仓公司，逐批自动分析并归入分组汇总'
                 : 'Pull ALL NEW/ADD companies across all tracked institutions and evaluate with live progress'
             }
           >
@@ -778,6 +778,21 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               );
             })}
           </div>
+        </div>
+      )}
+
+      {!activeTicker && !loading && (
+        <div className="rounded-2xl ta-surface border border-[#E5E5EA] p-8 text-center space-y-1.5">
+          <p className="text-[14px] font-medium text-[#1D1D1F]">
+            {language === 'cn'
+              ? '输入美股代码，或从上方汇总 / 已自动归档中选择任意标的'
+              : 'Enter a US ticker or select one from the scan summary or archive above'}
+          </p>
+          <p className="text-[12px] text-[#6E6E73]">
+            {language === 'cn'
+              ? '按需加载机构持仓成本、5:1 上下行盈亏比与财务排雷分析，不再自动扫描默认个股。'
+              : 'On-demand institutional holdings, 5:1 risk/reward asymmetry, and fragility checks.'}
+          </p>
         </div>
       )}
 

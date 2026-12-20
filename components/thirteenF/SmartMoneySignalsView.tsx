@@ -794,7 +794,7 @@ export const SmartMoneySignalsView: React.FC<SmartMoneySignalsViewProps> = ({
                   onClick={() => onLookupTicker(activeDossier.ticker)}
                   className="text-[12px] font-medium text-[#0066CC] hover:underline shrink-0"
                 >
-                  {isCn ? '反查全貌 →' : 'Lookup →'}
+                  {isCn ? '深度分析 →' : 'Analyze →'}
                 </button>
               </div>
 
