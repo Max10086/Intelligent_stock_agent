@@ -17,7 +17,10 @@ import type {
   ThirteenFTickerLookupResponse,
 } from '../../types/thirteenF.js';
 import { getChanges, getHoldings } from './thirteenFService.js';
-import { getRecentCachedBundlesForCik } from './thirteenFCacheService.js';
+import {
+  getRecentCachedBundlesForCik,
+  getRecentCachedBundlesForTicker,
+} from './thirteenFCacheService.js';
 import type { ThirteenFEdgarRawBundle } from '../lib/thirteenFEdgarClient.js';
 import {
   fetchHistoricalCloseMapByDate,
@@ -1363,6 +1366,61 @@ export const getInstitutionProfile = async (
   return profile;
 };
 
+const buildInstitutionBundleFromRawSnapshots = (
+  cachedRawBundles: ThirteenFEdgarRawBundle[],
+  quarter?: ThirteenFQuarterId
+): InstitutionQuarterBundle | null => {
+  const matched = quarter
+    ? cachedRawBundles.find((b) => b.summary.quarter === quarter) ?? null
+    : cachedRawBundles[0] ?? null;
+  if (!matched) return null;
+
+  const holdings = rawBundleToHoldingsResponse(matched);
+  const changes = rawBundleToChangesResponse(matched);
+  const priorSnapshots = cachedRawBundles
+    .filter((b) => b.summary.quarter !== holdings.summary.quarter)
+    .slice(0, 3)
+    .map(rawBundleToHoldingsResponse);
+
+  const recentQuarters = [holdings, ...priorSnapshots];
+  const totalAum = holdings.summary.totalMarketValueUsd || 1;
+  const top10ConcentrationPct = round1(
+    holdings.holdings
+      .slice(0, 10)
+      .reduce((sum, h) => sum + (h.portfolioWeightPct || 0), 0)
+  );
+  const grossDeltaUsd = changes.changes.reduce(
+    (sum, c) => sum + Math.abs(c.marketValueDeltaUsd || 0),
+    0
+  );
+  const turnoverPct = round1(clamp((grossDeltaUsd / (2 * totalAum)) * 100, 1, 95));
+  const currentTickers = new Set(holdings.holdings.map((h) => normalizeTicker(h.ticker)));
+  let totalAppearances = 0;
+  for (const snap of recentQuarters) {
+    for (const h of snap.holdings) {
+      if (currentTickers.has(normalizeTicker(h.ticker))) {
+        totalAppearances += 1;
+      }
+    }
+  }
+  const baseAvgQuarters =
+    currentTickers.size > 0 ? totalAppearances / currentTickers.size : 2.5;
+  const turnoverMultiplier =
+    turnoverPct < 10 ? 3.2 : turnoverPct < 20 ? 2.1 : turnoverPct < 35 ? 1.4 : 1;
+  const avgHoldQuarters = round1(clamp(baseAvgQuarters * turnoverMultiplier, 1.2, 18));
+
+  return {
+    cik: holdings.summary.cik,
+    name: displayInstitutionName(holdings.summary.cik, holdings.summary.institutionName),
+    holdings,
+    changes,
+    recentQuarters,
+    avgHoldQuarters,
+    turnoverPct,
+    top10ConcentrationPct,
+  };
+};
+
 export const getTickerInstitutionalLookup = async (params: {
   ticker: string;
   ciks: string[];
@@ -1373,15 +1431,18 @@ export const getTickerInstitutionalLookup = async (params: {
     ...new Set(params.ciks.map(c => resolveInstitutionCik(c)).filter(Boolean)),
   ].slice(0, MAX_SCAN_INSTITUTIONS);
 
-  const [bundlesRaw, quoteMap, yahooSplits] = await Promise.all([
-    runWithConcurrency(uniqueCiks, BUNDLE_CONCURRENCY, cik =>
-      loadInstitutionBundle(cik, params.quarter)
-    ),
+  // Fast single-query DB filter: only download cached institutions that actually mention this ticker
+  const [matchedRawByCik, quoteMap, yahooSplits] = await Promise.all([
+    getRecentCachedBundlesForTicker(uniqueCiks, ticker, 4),
     fetchUsQuoteMapWithTimeout([ticker]),
     fetchSplitEventsForTicker(ticker),
   ]);
 
-  const bundles = bundlesRaw.filter((b): b is InstitutionQuarterBundle => b !== null);
+  const bundles: InstitutionQuarterBundle[] = [];
+  for (const rawList of matchedRawByCik.values()) {
+    const built = buildInstitutionBundleFromRawSnapshots(rawList, params.quarter);
+    if (built) bundles.push(built);
+  }
   const liveQuote = quoteMap.get(ticker);
   const currentPriceUsd =
     liveQuote && liveQuote.status === 'ok' && liveQuote.price > 0

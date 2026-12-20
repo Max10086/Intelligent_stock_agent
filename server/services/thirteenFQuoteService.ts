@@ -219,7 +219,10 @@ const fetchNasdaqInfoBounds = async (ticker: string): Promise<NasdaqInfoBounds |
 
   let bounds: NasdaqInfoBounds | null = null;
   try {
-    const response = await fetch(url, { headers: NASDAQ_HEADERS });
+    const response = await fetch(url, {
+      headers: NASDAQ_HEADERS,
+      signal: AbortSignal.timeout(4000),
+    });
     if (response.ok) {
       const json = (await response.json()) as {
         data?: {
@@ -252,7 +255,10 @@ const fetchNasdaqHistoricalRows = async (
     ticker
   )}/historical?assetclass=stocks&fromdate=${fromDate}&todate=${toDate}&limit=200`;
 
-  const response = await fetch(url, { headers: NASDAQ_HEADERS });
+  const response = await fetch(url, {
+    headers: NASDAQ_HEADERS,
+    signal: AbortSignal.timeout(4000),
+  });
   if (!response.ok) return [];
 
   const json = (await response.json()) as {
@@ -296,8 +302,6 @@ const fetchNasdaqHistoricalClosesForTicker = async (
     return [];
   }
 
-  const bounds = await fetchNasdaqInfoBounds(normalizedTicker);
-
   const targets = dateRequests
     .map(request => new Date(`${request.anchorDateIso}T00:00:00Z`))
     .filter(date => !Number.isNaN(date.getTime()));
@@ -310,26 +314,31 @@ const fetchNasdaqHistoricalClosesForTicker = async (
   const rangeEnd = new Date(Math.max(...targets.map(date => date.getTime())));
   rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 14);
 
+  // Prefer Tencent US qfq daily kline FIRST: fast (~150ms), split-adjusted, and never WAF-blackholed on GCP/AWS
   let rows: Array<{ date: Date; close: number }> = [];
   let fromTencent = false;
   try {
-    rows = await fetchNasdaqHistoricalRows(
+    rows = await fetchTencentHistoricalRows(
       normalizedTicker,
       isoDateFmt(rangeStart),
       isoDateFmt(rangeEnd)
     );
+    if (rows.length > 0) fromTencent = true;
   } catch {
     rows = [];
   }
 
+  let bounds: NasdaqInfoBounds | null = null;
   if (rows.length === 0) {
     try {
-      rows = await fetchTencentHistoricalRows(
-        normalizedTicker,
-        isoDateFmt(rangeStart),
-        isoDateFmt(rangeEnd)
-      );
-      if (rows.length > 0) fromTencent = true;
+      [rows, bounds] = await Promise.all([
+        fetchNasdaqHistoricalRows(
+          normalizedTicker,
+          isoDateFmt(rangeStart),
+          isoDateFmt(rangeEnd)
+        ),
+        fetchNasdaqInfoBounds(normalizedTicker),
+      ]);
     } catch {
       rows = [];
     }

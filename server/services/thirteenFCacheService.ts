@@ -80,6 +80,48 @@ export const getRecentCachedBundlesForCik = async (
   return bundles;
 };
 
+/**
+ * Ultra-fast single-query lookup across many CIKs for a specific ticker:
+ * filters on PostgreSQL server (`payload ILIKE '%"TICKER"%'`) so Cloud Run only downloads
+ * the ~2-10 institutions that actually hold/changed the ticker instead of 60+ full JSON blobs.
+ */
+export const getRecentCachedBundlesForTicker = async (
+  ciks: string[],
+  ticker: string,
+  perCikLimit = 4
+): Promise<Map<string, ThirteenFEdgarRawBundle[]>> => {
+  const normTicker = ticker.trim().toUpperCase();
+  const normalizedCiks = [...new Set(ciks.map(normalizeThirteenFCik).filter(Boolean))];
+  const out = new Map<string, ThirteenFEdgarRawBundle[]>();
+  if (!normTicker || normalizedCiks.length === 0) return out;
+
+  const rows = await withPrismaRetry(
+    () =>
+      prisma.thirteenFBundleCache.findMany({
+        where: {
+          cik: { in: normalizedCiks },
+          payload: {
+            contains: `"${normTicker}"`,
+            mode: 'insensitive',
+          },
+        },
+        orderBy: [{ cik: 'asc' }, { quarter: 'desc' }],
+      }),
+    '13f-cache.readForTicker'
+  );
+
+  for (const row of rows) {
+    const list = out.get(row.cik) ?? [];
+    if (list.length >= perCikLimit) continue;
+    const parsed = parsePayload(row.payload);
+    if (parsed) {
+      list.push(parsed);
+      out.set(row.cik, list);
+    }
+  }
+  return out;
+};
+
 export const getThirteenFBundleCacheMeta = async (
   cik: string,
   quarter?: ThirteenFQuarterId | null
