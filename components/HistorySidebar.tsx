@@ -182,7 +182,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
       <div
         key={`${entry.ticker}-${reportId}`}
         className={`relative pl-5 pb-3 last:pb-0 ${
-          isActive ? 'bg-blue-950/20 -mx-2 px-2 rounded-md' : ''
+          isActive ? 'bg-[#EBF3FF] -mx-2 px-2 rounded-md' : ''
         }`}
       >
         <div className="absolute left-1 top-1.5 h-2 w-2 rounded-full bg-gray-500 ring-2 ring-gray-800" />
@@ -192,25 +192,25 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span
                 className={`text-[11px] font-bold ${
-                  entry.isFollowUp ? 'text-amber-400' : 'text-emerald-400'
+                  entry.isFollowUp ? 'text-[#B45309]' : 'text-[#0E9F6E]'
                 }`}
               >
                 {sequenceLabel}
               </span>
               {isActive && (
-                <span className="text-[10px] text-blue-300">{uiText.currentReportMarker}</span>
+                <span className="text-[10px] text-[#0066CC]">{uiText.currentReportMarker}</span>
               )}
             </div>
-            <p className="text-[11px] text-gray-500 mt-0.5">
+            <p className="text-[11px] text-[#86868B] mt-0.5">
               {new Date(report.timestamp).toLocaleString()}
             </p>
             {conclusion && (
-              <p className="text-[11px] text-gray-400 mt-1 line-clamp-2">{conclusion}</p>
+              <p className="text-[11px] text-[#6E6E73] mt-1 line-clamp-2">{conclusion}</p>
             )}
           </div>
           <button
             onClick={() => onDelete(reportId)}
-            className="p-1 rounded-full text-gray-600 hover:bg-red-500/20 hover:text-red-400 shrink-0"
+            className="p-1 rounded-full text-[#86868B] hover:bg-red-500/20 hover:text-[#D93025] shrink-0"
             aria-label={uiText.deleteReport}
           >
             <TrashIcon className="w-3.5 h-3.5" />
@@ -221,7 +221,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           <button
             onClick={() => onLoad(reportId)}
             disabled={Boolean(loadingReportId)}
-            className="flex-1 text-center text-[11px] font-bold py-1 bg-blue-600/80 text-white rounded hover:bg-blue-600 disabled:opacity-60 disabled:cursor-wait"
+            className="flex-1 text-center text-[11px] font-bold py-1 bg-[#0066CC]/80 text-white rounded hover:bg-[#0066CC] disabled:opacity-60 disabled:cursor-wait"
           >
             {isLoading ? (currentLanguage === 'cn' ? '加载中…' : 'Loading…') : uiText.viewThisReport}
           </button>
@@ -247,22 +247,22 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     return (
       <div
         key={item.id}
-        className={`p-3 border-b border-gray-700/50 hover:bg-gray-700/50 group ${
-          isActive ? 'bg-blue-950/20' : ''
+        className={`p-3 border-b border-slate-900/10 hover:bg-slate-200/80 group ${
+          isActive ? 'bg-[#EBF3FF]' : ''
         }`}
       >
         <div className="flex justify-between items-start">
           <div>
-            <p className="font-semibold text-blue-400 text-sm truncate max-w-[180px]">{item.query}</p>
-            <p className="text-xs text-gray-400">{focusName}</p>
-            <p className="text-xs text-gray-500">{new Date(item.timestamp).toLocaleString()}</p>
+            <p className="font-semibold text-[#0066CC] text-sm truncate max-w-[180px]">{item.query}</p>
+            <p className="text-xs text-[#6E6E73]">{focusName}</p>
+            <p className="text-xs text-[#86868B]">{new Date(item.timestamp).toLocaleString()}</p>
             {item.analysisType === 'follow_up' && (
-              <p className="text-[10px] text-amber-400 mt-0.5">{uiText.followUpAnalysis}</p>
+              <p className="text-[10px] text-[#B45309] mt-0.5">{uiText.followUpAnalysis}</p>
             )}
           </div>
           <button
             onClick={() => onDelete(item.id)}
-            className="p-1 rounded-full text-gray-500 hover:bg-red-500/20 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="p-1 rounded-full text-[#86868B] hover:bg-red-500/20 hover:text-[#D93025] opacity-0 group-hover:opacity-100 transition-opacity"
             aria-label={uiText.deleteReport}
           >
             <TrashIcon className="w-4 h-4" />
@@ -272,7 +272,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           <button
             onClick={() => onLoad(item.id)}
             disabled={Boolean(loadingReportId)}
-            className="flex-1 text-center text-xs font-bold py-1.5 bg-blue-600/80 text-white rounded-md hover:bg-blue-600 disabled:opacity-60 disabled:cursor-wait"
+            className="flex-1 text-center text-xs font-bold py-1.5 bg-[#0066CC]/80 text-white rounded-md hover:bg-[#0066CC] disabled:opacity-60 disabled:cursor-wait"
           >
             {isLoading ? (currentLanguage === 'cn' ? '加载中…' : 'Loading…') : uiText.loadReport}
           </button>
@@ -302,13 +302,13 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     return (
       <div
         key={session.id}
-        className={`p-3 border-b border-gray-700/50 hover:bg-gray-700/40 ${
-          isActive ? 'bg-purple-950/25 border-l-2 border-l-purple-400' : ''
+        className={`p-3 border-b border-slate-900/10 hover:bg-slate-200/80 ${
+          isActive ? 'bg-[#F3EFFE] border-l-2 border-l-purple-400' : ''
         }`}
       >
         <div className="min-w-0">
           <p className="font-semibold text-purple-200 text-sm leading-snug">{sessionLabel}</p>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-[#86868B] mt-1">
             {sessionDate} · {runCountLabel} · {session.language.toUpperCase()}
           </p>
         </div>
@@ -331,19 +331,19 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     placeholder: string
   ) => (
     <div className="relative">
-      <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500 pointer-events-none" />
+      <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#86868B] pointer-events-none" />
       <input
         type="search"
         value={value}
         onChange={event => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full pl-8 pr-8 py-1.5 text-xs bg-gray-900/80 border border-gray-700/80 rounded-md text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-blue-500/60"
+        className="w-full pl-8 pr-8 py-1.5 text-xs bg-white border border-slate-900/10 rounded-md text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:border-blue-500/60"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 text-sm leading-none"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-[#86868B] hover:text-[#3A3A3C] text-sm leading-none"
           aria-label={currentLanguage === 'cn' ? '清除搜索' : 'Clear search'}
         >
           &times;
@@ -358,7 +358,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mb-2" />
-            <p className="text-gray-400 text-sm">
+            <p className="text-[#6E6E73] text-sm">
               {currentLanguage === 'cn' ? '加载历史中...' : 'Loading history...'}
             </p>
           </div>
@@ -370,13 +370,13 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
       if (historyError) {
         return (
           <div className="flex-grow flex flex-col items-center justify-center text-center p-4 gap-3">
-            <p className="text-red-400 text-sm font-medium">{uiText.historyLoadError}</p>
-            <p className="text-gray-500 text-xs">{historyError}</p>
-            <p className="text-gray-500 text-xs">{uiText.historyEmptyAfterError}</p>
+            <p className="text-[#D93025] text-sm font-medium">{uiText.historyLoadError}</p>
+            <p className="text-[#86868B] text-xs">{historyError}</p>
+            <p className="text-[#86868B] text-xs">{uiText.historyEmptyAfterError}</p>
             {onRefreshHistory && (
               <button
                 onClick={onRefreshHistory}
-                className="px-4 py-2 text-sm font-medium rounded-md bg-blue-600 hover:bg-blue-500 text-white"
+                className="px-4 py-2 text-sm font-medium rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white"
               >
                 {uiText.historyRetry}
               </button>
@@ -386,7 +386,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
       }
       return (
         <div className="flex-grow flex items-center justify-center text-center p-4">
-          <p className="text-gray-500">{uiText.emptyHistory}</p>
+          <p className="text-[#86868B]">{uiText.emptyHistory}</p>
         </div>
       );
     }
@@ -397,7 +397,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     if (isReportSearchActive && !hasReportSearchResults) {
       return (
         <div className="flex-grow flex items-center justify-center text-center p-4">
-          <p className="text-gray-500 text-sm">{uiText.historySearchNoResults}</p>
+          <p className="text-[#86868B] text-sm">{uiText.historySearchNoResults}</p>
         </div>
       );
     }
@@ -405,7 +405,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     return (
       <>
         {(isLoading || isLoadingMore) && history.length > 0 && (
-          <div className="px-4 py-2 text-xs text-blue-300/90 border-b border-gray-700/60 flex items-center gap-2">
+          <div className="px-4 py-2 text-xs text-[#0066CC]/90 border-b border-slate-900/10 flex items-center gap-2">
             <div className="inline-block animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-blue-400 shrink-0" />
             {currentLanguage === 'cn' ? '正在同步最新历史…' : 'Syncing latest history…'}
           </div>
@@ -413,25 +413,25 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex-grow overflow-y-auto">
           {viewMode === 'grouped' ? (
             filteredTickerGroups.map(group => (
-              <div key={group.ticker} className="border-b border-gray-700/60">
+              <div key={group.ticker} className="border-b border-slate-900/10">
                 <button
                   type="button"
                   onClick={() => toggleTicker(group.ticker)}
-                  className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700/30 text-left"
+                  className="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-200/80 text-left"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-white text-sm truncate">{group.name}</p>
-                    <p className="text-xs text-gray-400">
+                    <p className="font-semibold text-[#1D1D1F] text-sm truncate">{group.name}</p>
+                    <p className="text-xs text-[#6E6E73]">
                       {group.ticker} · {group.exchange} · {group.entries.length}{' '}
                       {uiText.timelineReports}
                     </p>
                   </div>
-                  <span className="text-gray-500 text-sm shrink-0 ml-2">
+                  <span className="text-[#86868B] text-sm shrink-0 ml-2">
                     {isExpanded(group.ticker) ? '▾' : '▸'}
                   </span>
                 </button>
                 {isExpanded(group.ticker) && (
-                  <div className="px-4 pb-3 border-l border-gray-700/40 ml-5 mr-2">
+                  <div className="px-4 pb-3 border-l border-slate-900/10 ml-5 mr-2">
                     {[...group.entries].reverse().map(entry => renderTimelineEntry(entry))}
                   </div>
                 )}
@@ -441,16 +441,16 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
             filteredHistory.map(item => renderFlatItem(item))
           )}
           {(isLoadingMore || historyHasMore) && history.length > 0 && (
-            <div className="px-4 py-3 text-center border-t border-gray-700/50">
+            <div className="px-4 py-3 text-center border-t border-slate-900/10">
               <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-blue-400 mb-1" />
-              <p className="text-gray-400 text-xs">{uiText.historyLoadingMore}</p>
+              <p className="text-[#6E6E73] text-xs">{uiText.historyLoadingMore}</p>
             </div>
           )}
         </div>
-        <div className="p-4 border-t border-gray-700">
+        <div className="p-4 border-t border-slate-900/10">
           <button
             onClick={handleClearAll}
-            className="w-full py-2 text-sm font-medium text-red-400 bg-red-900/50 rounded-md hover:bg-red-900"
+            className="w-full py-2 text-sm font-medium text-[#D93025] bg-[#FDECEB] rounded-md hover:bg-[#FDECEB]"
           >
             {uiText.clearHistory}
           </button>
@@ -465,7 +465,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400 mb-2" />
-            <p className="text-gray-400 text-sm">{uiText.compareLoadingSessions}</p>
+            <p className="text-[#6E6E73] text-sm">{uiText.compareLoadingSessions}</p>
           </div>
         </div>
       );
@@ -474,7 +474,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     if (compareSessionsError) {
       return (
         <div className="flex-grow flex flex-col items-center justify-center text-center p-4 gap-3">
-          <p className="text-red-400 text-sm">{compareSessionsError}</p>
+          <p className="text-[#D93025] text-sm">{compareSessionsError}</p>
           {onRefreshCompareSessions && (
             <button
               type="button"
@@ -491,8 +491,8 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     if (compareSessions.length === 0) {
       return (
         <div className="flex-grow flex flex-col items-center justify-center text-center p-4 gap-4">
-          <p className="text-gray-500 text-sm">{uiText.compareNoSessions}</p>
-          <p className="text-gray-600 text-xs">{uiText.compareSidebarHint}</p>
+          <p className="text-[#86868B] text-sm">{uiText.compareNoSessions}</p>
+          <p className="text-[#86868B] text-xs">{uiText.compareSidebarHint}</p>
           <button
             type="button"
             onClick={onOpenNewCompare}
@@ -507,14 +507,14 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
     if (isCompareSearchActive && filteredCompareSessions.length === 0) {
       return (
         <div className="flex-grow flex items-center justify-center text-center p-4">
-          <p className="text-gray-500 text-sm">{uiText.compareSearchNoResults}</p>
+          <p className="text-[#86868B] text-sm">{uiText.compareSearchNoResults}</p>
         </div>
       );
     }
 
     return (
       <>
-        <p className="px-4 py-2 text-xs text-gray-500 border-b border-gray-700/60">
+        <p className="px-4 py-2 text-xs text-[#86868B] border-b border-slate-900/10">
           {isCompareSearchActive
             ? currentLanguage === 'cn'
               ? `匹配 ${filteredCompareSessions.length} 条对比`
@@ -524,7 +524,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex-grow overflow-y-auto">
           {filteredCompareSessions.map(session => renderCompareSession(session))}
         </div>
-        <div className="p-4 border-t border-gray-700 space-y-2">
+        <div className="p-4 border-t border-slate-900/10 space-y-2">
           <button
             type="button"
             onClick={onOpenNewCompare}
@@ -536,7 +536,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
             <button
               type="button"
               onClick={onRefreshCompareSessions}
-              className="w-full py-2 text-sm font-medium text-gray-300 bg-gray-700 rounded-md hover:bg-gray-600"
+              className="w-full py-2 text-sm font-medium text-[#3A3A3C] bg-slate-200/80 rounded-md hover:bg-slate-300/70"
             >
               {uiText.historyRetry}
             </button>
@@ -555,27 +555,27 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         onClick={onClose}
       />
       <aside
-        className={`fixed top-0 left-0 h-full w-96 max-w-[92vw] bg-gray-800 shadow-2xl z-40 transform transition-transform ${
+        className={`fixed top-0 left-0 h-full w-96 max-w-[92vw] bg-[#F5F5F7] shadow-2xl z-40 transform transition-transform ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex flex-col h-full">
-          <div className="p-4 border-b border-gray-700">
+          <div className="p-4 border-b border-slate-900/10">
             <div className="flex justify-between items-center">
-              <h2 className="text-lg font-semibold text-white">{uiText.history}</h2>
+              <h2 className="text-lg font-semibold text-[#1D1D1F]">{uiText.history}</h2>
               <button
                 onClick={onClose}
-                className="p-1 rounded-full text-gray-400 hover:bg-gray-700 hover:text-white"
+                className="p-1 rounded-full text-[#6E6E73] hover:bg-slate-200/80 hover:text-[#1D1D1F]"
               >
                 &times;
               </button>
             </div>
-            <div className="mt-3 inline-flex rounded-md bg-gray-900 p-0.5 border border-gray-700 text-xs w-full">
+            <div className="mt-3 inline-flex rounded-md bg-white p-0.5 border border-slate-900/10 text-xs w-full">
               <button
                 type="button"
                 onClick={() => setSidebarTab('reports')}
                 className={`flex-1 px-2.5 py-1.5 rounded font-medium ${
-                  sidebarTab === 'reports' ? 'bg-blue-600 text-white' : 'text-gray-400'
+                  sidebarTab === 'reports' ? 'bg-[#0066CC] text-white' : 'text-[#6E6E73]'
                 }`}
               >
                 {uiText.historyReportsTab}
@@ -584,7 +584,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 type="button"
                 onClick={() => setSidebarTab('comparisons')}
                 className={`flex-1 px-2.5 py-1.5 rounded font-medium ${
-                  sidebarTab === 'comparisons' ? 'bg-purple-600 text-white' : 'text-gray-400'
+                  sidebarTab === 'comparisons' ? 'bg-purple-600 text-white' : 'text-[#6E6E73]'
                 }`}
               >
                 {uiText.historyComparisonsTab}
@@ -597,13 +597,13 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                   setReportSearchQuery,
                   uiText.historySearchPlaceholder
                 )}
-                <p className="text-xs text-gray-400">{reportCountLabel}</p>
-                <div className="inline-flex rounded-md bg-gray-900/80 p-0.5 border border-gray-700/80 text-xs">
+                <p className="text-xs text-[#6E6E73]">{reportCountLabel}</p>
+                <div className="inline-flex rounded-md bg-white p-0.5 border border-slate-900/10 text-xs">
                 <button
                   type="button"
                   onClick={() => setViewMode('grouped')}
                   className={`px-2.5 py-1 rounded font-medium ${
-                    viewMode === 'grouped' ? 'bg-blue-600 text-white' : 'text-gray-400'
+                    viewMode === 'grouped' ? 'bg-[#0066CC] text-white' : 'text-[#6E6E73]'
                   }`}
                 >
                   {uiText.historyGroupedByTicker}
@@ -612,7 +612,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                   type="button"
                   onClick={() => setViewMode('flat')}
                   className={`px-2.5 py-1 rounded font-medium ${
-                    viewMode === 'flat' ? 'bg-blue-600 text-white' : 'text-gray-400'
+                    viewMode === 'flat' ? 'bg-[#0066CC] text-white' : 'text-[#6E6E73]'
                   }`}
                 >
                   {uiText.historyFlatList}
@@ -623,7 +623,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                     type="button"
                     onClick={onRefreshHistory}
                     disabled={isLoading || isLoadingMore}
-                    className="text-xs text-blue-400 hover:text-blue-300 disabled:opacity-50"
+                    className="text-xs text-[#0066CC] hover:text-[#0066CC] disabled:opacity-50"
                   >
                     {uiText.historyRetry}
                   </button>

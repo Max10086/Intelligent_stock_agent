@@ -399,3 +399,213 @@ export interface ThirteenFStakeItem4Response {
   item4Summary: string | null;
   item4SummaryStatus: ThirteenFStakeItem4Status;
 }
+
+export type ThirteenFSignalType =
+  | 'NEW'
+  | 'ADD_STREAK'
+  | 'CONSENSUS'
+  | 'STAKE_13D'
+  | 'EXIT_ALERT';
+
+export type ThirteenFReplicabilityTier =
+  | 'IN_COST_ZONE'
+  | 'MODERATE_PREMIUM'
+  | 'STRETCHED'
+  | 'EXPIRED_OR_EXIT';
+
+export interface ThirteenFReplicabilityBreakdown {
+  score: number;
+  tier: ThirteenFReplicabilityTier;
+  estimatedCostUsd: number | null;
+  currentPriceUsd: number | null;
+  filingAnchorPriceUsd: number | null;
+  priceVsCostPct: number | null;
+  returnSinceFilingPct: number | null;
+  deepDrawdownWarning: boolean;
+  institutionAvgHoldQuarters: number;
+  institutionTurnoverPct: number;
+  costScore: number;
+  filingReturnScore: number;
+  holdCycleScore: number;
+  liquidityScore: number;
+}
+
+export interface ThirteenFSignalInstitutionRef {
+  cik: string;
+  name: string;
+  action: ThirteenFPositionChangeCategory | 'HOLD';
+  portfolioWeightPct: number;
+  marketValueUsd: number;
+  marketValueDeltaUsd: number;
+  holdingQuarters: number;
+  estimatedCostUsd: number | null;
+}
+
+export interface ThirteenFSmartSignal {
+  id: string;
+  type: ThirteenFSignalType;
+  ticker: string;
+  companyName: string;
+  sector: string;
+  quarter: ThirteenFQuarterId;
+  filingDate: string;
+  primaryCik: string;
+  primaryInstitutionName: string;
+  institutions: ThirteenFSignalInstitutionRef[];
+  portfolioWeightPct: number;
+  marketValueUsd: number;
+  marketValueDeltaUsd: number;
+  consecutiveAddQuarters: number;
+  convictionScore: number;
+  replicability: ThirteenFReplicabilityBreakdown;
+  weightTrend: Array<{
+    quarter: ThirteenFQuarterId;
+    weightPct: number;
+    shares: number;
+  }>;
+  coHolders: Array<{
+    cik: string;
+    name: string;
+    portfolioWeightPct: number;
+    action: ThirteenFPositionChangeCategory | 'HOLD';
+  }>;
+  summaryLineCn: string;
+  summaryLineEn: string;
+}
+
+export interface ThirteenFSignalsResponse {
+  quarter: ThirteenFQuarterId;
+  briefing: {
+    totalSignals: number;
+    newPositionsCount: number;
+    strongestConsensus: {
+      ticker: string;
+      institutionCount: number;
+      netDeltaUsd: number;
+    } | null;
+    replicableCount: number;
+  };
+  signals: ThirteenFSmartSignal[];
+  generatedAt: string;
+}
+
+export interface ThirteenFConvictionHolding {
+  ticker: string;
+  name: string;
+  sector: string;
+  portfolioWeightPct: number;
+  marketValueUsd: number;
+  convictionScore: number;
+  consecutiveAddQuarters: number;
+  streakMask: boolean[];
+  action: ThirteenFPositionChangeCategory | 'HOLD';
+  sharesDeltaPct: number | null;
+  estimatedCostUsd: number | null;
+  currentPriceUsd: number | null;
+  priceVsCostPct: number | null;
+  replicabilityScore: number | null;
+  replicabilityTier: ThirteenFReplicabilityTier | null;
+  weightTrend: number[];
+}
+
+export interface ThirteenFInstitutionProfile {
+  cik: string;
+  institutionName: string;
+  quarter: ThirteenFQuarterId;
+  totalAumUsd: number;
+  aumQoqPct: number | null;
+  aumHistory: Array<{
+    quarter: ThirteenFQuarterId;
+    aumUsd: number;
+  }>;
+  top10ConcentrationPct: number;
+  quarterlyTurnoverPct: number;
+  avgHoldingQuarters: number;
+  avgNewPositionWeightPct: number;
+  styleTagCn: string;
+  styleTagEn: string;
+  dominantSector: string;
+  convictionRanking: ThirteenFConvictionHolding[];
+}
+
+export interface ThirteenFTickerLookupResponse {
+  ticker: string;
+  companyName: string;
+  sector: string;
+  quarter: ThirteenFQuarterId;
+  currentPriceUsd: number | null;
+  weightedEstimatedCostUsd: number | null;
+  priceVsCostPct: number | null;
+  replicability: ThirteenFReplicabilityBreakdown;
+  summary: {
+    totalHolders: number;
+    newCount: number;
+    addCount: number;
+    reduceCount: number;
+    clearCount: number;
+    holdCount: number;
+    totalMarketValueUsd: number;
+    avgHoldingQuarters: number;
+  };
+  quarterlyTrend: Array<{
+    quarter: ThirteenFQuarterId;
+    holderCount: number;
+    referencePriceUsd: number | null;
+    estimatedAvgCostUsd: number | null;
+  }>;
+  holders: Array<{
+    cik: string;
+    institutionName: string;
+    action: ThirteenFPositionChangeCategory | 'HOLD';
+    portfolioWeightPct: number;
+    marketValueUsd: number;
+    holdingQuarters: number;
+    estimatedCostUsd: number | null;
+    sharesDeltaPct: number | null;
+    convictionScore: number;
+  }>;
+}
+
+export type ThirteenFWatchpoolStatus = 'TO_RESEARCH' | 'WAITING_DIP' | 'TRACKING';
+
+export interface ThirteenFWatchpoolItem {
+  ticker: string;
+  companyName: string;
+  sector?: string;
+  trackedCiks: string[];
+  trackedInstitutionNames: string[];
+  sourceSignalType: ThirteenFSignalType | 'MANUAL';
+  addedAt: string;
+  addedPriceUsd: number | null;
+  addedEstCostUsd: number | null;
+  targetBuyPriceUsd?: number | null;
+  statusTag: ThirteenFWatchpoolStatus;
+  note?: string;
+  linkedReportId?: string | null;
+  linkedReportConclusion?: string | null;
+}
+
+export interface InstitutionalResearchContext {
+  ticker: string;
+  companyName: string;
+  quarter: ThirteenFQuarterId;
+  replicabilityScore: number | null;
+  estimatedCostUsd: number | null;
+  currentPriceUsd: number | null;
+  priceVsCostPct: number | null;
+  holders: Array<{
+    institutionName: string;
+    action: ThirteenFPositionChangeCategory | 'HOLD';
+    portfolioWeightPct: number;
+    holdingQuarters: number;
+    convictionScore: number;
+  }>;
+  latest13dPurposeSummary?: string | null;
+  userNote?: string | null;
+  commentaryExcerpts?: Array<{
+    sourceName: string;
+    title: string;
+    stance: 'BULLISH' | 'CAUTIOUS' | 'NEUTRAL';
+    thesisCn: string;
+  }>;
+}

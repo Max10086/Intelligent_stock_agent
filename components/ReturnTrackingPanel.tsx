@@ -37,40 +37,40 @@ export const ReturnTrackingPanel: React.FC<ReturnTrackingPanelProps> = ({
   const updatingLabel = language === 'cn' ? '更新中…' : 'updating…';
 
   return (
-    <section className="rounded-lg border border-emerald-800/40 bg-emerald-950/10 p-4 text-sm space-y-3">
+    <section className="rounded-lg border border-emerald-800/40 bg-[#E8F7F0] p-4 text-sm space-y-3">
       <div>
-        <p className="font-semibold text-emerald-300">{ui.returnTrackingTitle}</p>
-        <p className="text-xs text-gray-500 mt-1">{ui.returnTrackingHint}</p>
+        <p className="font-semibold text-[#0E9F6E]">{ui.returnTrackingTitle}</p>
+        <p className="text-xs text-[#86868B] mt-1">{ui.returnTrackingHint}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-          <p className="text-gray-500">{ui.returnTrackingAnchorPrice}</p>
-          <p className="text-gray-200">
+          <p className="text-[#86868B]">{ui.returnTrackingAnchorPrice}</p>
+          <p className="text-[#1D1D1F]">
             {formatDisplayPrice(anchorPrice, exchange)}{' '}
-            <span className="text-gray-500">
+            <span className="text-[#86868B]">
               ({formatFollowUpDate(anchorDate, language)})
             </span>
           </p>
         </div>
         <div>
-          <p className="text-gray-500">{ui.returnTrackingCurrentPrice}</p>
-          <p className="text-gray-200">
+          <p className="text-[#86868B]">{ui.returnTrackingCurrentPrice}</p>
+          <p className="text-[#1D1D1F]">
             {formatDisplayPrice(displayPrice, exchange)}
             {isLoading && !currentPrice && (
-              <span className="ml-1 text-gray-500">{updatingLabel}</span>
+              <span className="ml-1 text-[#86868B]">{updatingLabel}</span>
             )}
           </p>
         </div>
         <div>
-          <p className="text-gray-500">{ui.returnTrackingReturn}</p>
+          <p className="text-[#86868B]">{ui.returnTrackingReturn}</p>
           <p
             className={
               returnPositive
-                ? 'text-green-400'
+                ? 'text-[#0E9F6E]'
                 : returnNegative
-                  ? 'text-red-400'
-                  : 'text-gray-300'
+                  ? 'text-[#D93025]'
+                  : 'text-[#3A3A3C]'
             }
           >
             {hasReturn
@@ -84,18 +84,18 @@ export const ReturnTrackingPanel: React.FC<ReturnTrackingPanelProps> = ({
 
       {timeline.length > 0 && (
         <div>
-          <p className="text-xs text-gray-500 mb-2">{ui.returnTrackingTimeline}</p>
+          <p className="text-xs text-[#86868B] mb-2">{ui.returnTrackingTimeline}</p>
           <div className="space-y-1 max-h-40 overflow-y-auto">
             {[...timeline].reverse().map(point => (
               <div
                 key={`${ticker}-${point.date}`}
-                className="flex items-center justify-between text-xs rounded-md bg-gray-900/40 px-3 py-2"
+                className="flex items-center justify-between text-xs rounded-md bg-white px-3 py-2"
               >
-                <span className="text-gray-400">{point.date}</span>
-                <span className="text-gray-200">{formatDisplayPrice(point.price, exchange)}</span>
+                <span className="text-[#6E6E73]">{point.date}</span>
+                <span className="text-[#1D1D1F]">{formatDisplayPrice(point.price, exchange)}</span>
                 <span
                   className={
-                    point.returnPct >= 0 ? 'text-green-400' : 'text-red-400'
+                    point.returnPct >= 0 ? 'text-[#0E9F6E]' : 'text-[#D93025]'
                   }
                 >
                   {formatReturnPct(point.returnPct)}

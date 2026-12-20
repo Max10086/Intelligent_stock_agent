@@ -10,10 +10,10 @@ interface GainerLeaderboardPageProps {
 }
 
 const badgeClass = (badge: GainerBadge): string => {
-  if (badge === 'trending') return 'border-red-700/60 bg-red-950/40 text-red-300';
+  if (badge === 'trending') return 'border-red-700/60 bg-[#FDECEB] text-[#D93025]';
   if (badge === 'hot') return 'border-orange-700/60 bg-orange-950/40 text-orange-300';
-  if (badge === 'recurring') return 'border-amber-700/60 bg-amber-950/40 text-amber-300';
-  return 'border-gray-700 bg-gray-900 text-gray-500';
+  if (badge === 'recurring') return 'border-amber-700/60 bg-[#FEF4E6] text-[#B45309]';
+  return 'border-slate-900/10 bg-white text-[#86868B]';
 };
 
 const badgeLabel = (badge: GainerBadge, language: Language): string | null => {
@@ -38,13 +38,13 @@ const EntryTable: React.FC<{
   const ui = getUIText(language);
 
   if (entries.length === 0) {
-    return <p className="text-base text-gray-500 py-8 text-center">{ui.gainerEmpty}</p>;
+    return <p className="text-base text-[#86868B] py-8 text-center">{ui.gainerEmpty}</p>;
   }
 
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-left text-base">
-        <thead className="text-sm uppercase tracking-wide text-gray-500">
+        <thead className="text-sm uppercase tracking-wide text-[#86868B]">
           <tr>
             <th className="px-4 py-3">{ui.gainerColSelect}</th>
             <th className="px-4 py-3">{ui.gainerColRank}</th>
@@ -59,17 +59,17 @@ const EntryTable: React.FC<{
           {entries.map(entry => {
             const label = badgeLabel(entry.badge, language);
             return (
-              <tr key={`${entry.ticker}-${entry.id}`} className="border-t border-gray-800 text-gray-300">
+              <tr key={`${entry.ticker}-${entry.id}`} className="border-t border-slate-900/10 text-[#3A3A3C]">
                 <td className="px-4 py-3">
                   <input
                     type="checkbox"
                     checked={selected.has(entry.ticker)}
                     onChange={() => onToggle(entry.ticker)}
-                    className="h-4 w-4 rounded border-gray-600 bg-gray-800"
+                    className="h-4 w-4 rounded border-slate-900/15 bg-[#F5F5F7]"
                   />
                 </td>
-                <td className="px-4 py-3 text-gray-400">{entry.displayRank}</td>
-                <td className="px-4 py-3 font-medium text-gray-100">
+                <td className="px-4 py-3 text-[#6E6E73]">{entry.displayRank}</td>
+                <td className="px-4 py-3 font-medium text-[#1D1D1F]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span>{entry.name}</span>
                     {label && (
@@ -78,19 +78,19 @@ const EntryTable: React.FC<{
                       </span>
                     )}
                     {entry.autoAnalyzeEligible && (
-                      <span className="rounded-full border border-blue-700/60 bg-blue-950/40 px-2.5 py-0.5 text-xs text-blue-300">
+                      <span className="rounded-full border border-blue-700/60 bg-[#EBF3FF] px-2.5 py-0.5 text-xs text-[#0066CC]">
                         {ui.gainerAutoEligible}
                       </span>
                     )}
                   </div>
                 </td>
                 <td className="px-4 py-3 font-medium">{entry.ticker}</td>
-                <td className="px-4 py-3 text-lg font-semibold text-emerald-300">{formatPct(entry.changePct)}</td>
+                <td className="px-4 py-3 text-lg font-semibold text-[#0E9F6E]">{formatPct(entry.changePct)}</td>
                 <td className="px-4 py-3 text-sm">
                   {entry.dailyAppearances14d}d / {entry.weeklyAppearances14d}w
-                  <span className="ml-1 text-gray-500">({entry.appearanceScore})</span>
+                  <span className="ml-1 text-[#86868B]">({entry.appearanceScore})</span>
                 </td>
-                <td className="px-4 py-3 max-w-md text-gray-300 leading-relaxed">{entry.blurb}</td>
+                <td className="px-4 py-3 max-w-md text-[#3A3A3C] leading-relaxed">{entry.blurb}</td>
               </tr>
             );
           })}
@@ -123,15 +123,15 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto py-6 space-y-6">
-      <div className="rounded-xl border border-gray-700 bg-gray-900/70 p-5">
+      <div className="rounded-xl border border-slate-900/10 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-100">{ui.gainerTitle}</h1>
-            <p className="mt-1 text-base text-gray-400">{ui.gainerSubtitle}</p>
+            <h1 className="text-2xl font-semibold text-[#1D1D1F]">{ui.gainerTitle}</h1>
+            <p className="mt-1 text-base text-[#6E6E73]">{ui.gainerSubtitle}</p>
             {gainers.data?.snapshot && (
-              <p className="mt-2 text-sm text-gray-500">
+              <p className="mt-2 text-sm text-[#86868B]">
                 {ui.gainerSessionDate}:{' '}
-                <span className="text-gray-300 font-medium">
+                <span className="text-[#3A3A3C] font-medium">
                   {gainers.data.snapshot.tradingDateStart
                     ? `${gainers.data.snapshot.tradingDateStart} → ${gainers.data.snapshot.tradingDateEnd}`
                     : gainers.data.snapshot.tradingDateEnd}
@@ -150,7 +150,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
               type="button"
               disabled={gainers.fetching}
               onClick={() => void gainers.fetchGainers()}
-              className="rounded-md bg-blue-600 px-4 py-2.5 text-base hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-[#0066CC] px-4 py-2.5 text-base hover:bg-[#0052A3] disabled:cursor-not-allowed disabled:opacity-50"
               title={ui.gainerFetchHint}
             >
               {gainers.fetching ? ui.gainerFetching : ui.gainerFetch}
@@ -168,25 +168,25 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
               type="button"
               disabled={gainers.loading || gainers.fetching}
               onClick={() => void gainers.load()}
-              className="rounded-md bg-gray-700 px-4 py-2.5 text-base hover:bg-gray-600 disabled:opacity-50"
+              className="rounded-md bg-slate-200/80 px-4 py-2.5 text-base hover:bg-slate-300/70 disabled:opacity-50"
             >
               {ui.gainerRefresh}
             </button>
           </div>
         </div>
         {gainers.fetchMessage && (
-          <p className="mt-3 text-base text-emerald-300">{gainers.fetchMessage}</p>
+          <p className="mt-3 text-base text-[#0E9F6E]">{gainers.fetchMessage}</p>
         )}
-        <label className="mt-3 flex items-center gap-2 text-base text-gray-400">
+        <label className="mt-3 flex items-center gap-2 text-base text-[#6E6E73]">
           <input
             type="checkbox"
             checked={gainers.validateQuotes}
             onChange={event => gainers.setValidateQuotes(event.target.checked)}
-            className="rounded border-gray-600 bg-gray-800"
+            className="rounded border-slate-900/15 bg-[#F5F5F7]"
           />
           <span>{ui.gainerValidateQuotes}</span>
         </label>
-        <p className="mt-2 text-sm text-gray-500">{ui.gainerFetchHint}</p>
+        <p className="mt-2 text-sm text-[#86868B]">{ui.gainerFetchHint}</p>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {(['US', 'CN'] as const).map(option => (
@@ -196,8 +196,8 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
               onClick={() => gainers.setMarket(option)}
               className={`rounded-md px-4 py-2 text-base ${
                 gainers.market === option
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-300 hover:text-white'
+                  ? 'bg-[#0066CC] text-white'
+                  : 'bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
               }`}
             >
               {option === 'US' ? ui.gainerMarketUs : ui.gainerMarketCn}
@@ -206,7 +206,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
           <button
             type="button"
             disabled
-            className="rounded-md px-4 py-2 text-base bg-gray-900 text-gray-600 cursor-not-allowed"
+            className="rounded-md px-4 py-2 text-base bg-white text-[#86868B] cursor-not-allowed"
             title={ui.gainerMarketHkSoon}
           >
             {ui.gainerMarketHk}
@@ -220,7 +220,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
             className={`rounded-md px-4 py-2 text-base ${
               gainers.periodTab === 'primary'
                 ? 'bg-emerald-700 text-white'
-                : 'bg-gray-800 text-gray-300 hover:text-white'
+                : 'bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
             }`}
           >
             {primaryTabLabel}
@@ -231,29 +231,29 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
             className={`rounded-md px-4 py-2 text-base ${
               gainers.periodTab === 'weekly'
                 ? 'bg-emerald-700 text-white'
-                : 'bg-gray-800 text-gray-300 hover:text-white'
+                : 'bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
             }`}
           >
             {ui.gainerWeekly}
           </button>
         </div>
 
-        <div className="mt-5 border-t border-gray-800 pt-4">
+        <div className="mt-5 border-t border-slate-900/10 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-medium text-gray-200">{ui.gainerHistoryTitle}</h2>
+            <h2 className="text-base font-medium text-[#1D1D1F]">{ui.gainerHistoryTitle}</h2>
             {gainers.selectedTradingDateEnd && (
-              <span className="rounded-full border border-amber-700/50 bg-amber-950/30 px-3 py-1 text-sm text-amber-200">
+              <span className="rounded-full border border-amber-700/50 bg-[#FEF4E6] px-3 py-1 text-sm text-[#B45309]">
                 {ui.gainerViewingHistorical}
               </span>
             )}
           </div>
 
           {gainers.history.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-500">{ui.gainerHistoryEmpty}</p>
+            <p className="mt-3 text-sm text-[#86868B]">{ui.gainerHistoryEmpty}</p>
           ) : (
             <>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <label className="text-sm text-gray-400" htmlFor="gainer-history-select">
+                <label className="text-sm text-[#6E6E73]" htmlFor="gainer-history-select">
                   {ui.gainerSessionDate}
                 </label>
                 <select
@@ -263,7 +263,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
                     const value = event.target.value;
                     gainers.setSelectedTradingDateEnd(value || null);
                   }}
-                  className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-base text-gray-100"
+                  className="rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-base text-[#1D1D1F]"
                 >
                   <option value="">{ui.gainerLatestSnapshot}</option>
                   {gainers.history.map(item => (
@@ -279,7 +279,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
                   <button
                     type="button"
                     onClick={() => gainers.loadLatest()}
-                    className="rounded-md bg-gray-700 px-3 py-2 text-sm hover:bg-gray-600"
+                    className="rounded-md bg-slate-200/80 px-3 py-2 text-sm hover:bg-slate-300/70"
                   >
                     {ui.gainerLatestSnapshot}
                   </button>
@@ -292,8 +292,8 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
                   onClick={() => gainers.loadLatest()}
                   className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
                     !gainers.selectedTradingDateEnd
-                      ? 'border-blue-500 bg-blue-600/20 text-blue-100'
-                      : 'border-gray-700 bg-gray-800 text-gray-300 hover:text-white'
+                      ? 'border-[#0066CC] bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                      : 'border-slate-900/10 bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
                   }`}
                 >
                   {ui.gainerLatestSnapshot}
@@ -310,13 +310,13 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
                       onClick={() => gainers.setSelectedTradingDateEnd(item.tradingDateEnd)}
                       className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
                         isActive
-                          ? 'border-blue-500 bg-blue-600/20 text-blue-100'
-                          : 'border-gray-700 bg-gray-800 text-gray-300 hover:text-white'
+                          ? 'border-[#0066CC] bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                          : 'border-slate-900/10 bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
                       }`}
                       title={new Date(item.fetchedAt).toLocaleString()}
                     >
                       {label}
-                      <span className="ml-1 text-gray-500">({item.entryCount})</span>
+                      <span className="ml-1 text-[#86868B]">({item.entryCount})</span>
                     </button>
                   );
                 })}
@@ -327,14 +327,14 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
       </div>
 
       {gainers.error && (
-        <div className="rounded-lg border border-red-700/50 bg-red-950/30 px-4 py-3 text-base text-red-200">
+        <div className="rounded-lg border border-red-700/50 bg-[#FDECEB] px-4 py-3 text-base text-[#D93025]">
           {gainers.error}
         </div>
       )}
 
       {highAttention.length > 0 && (
-        <div className="rounded-xl border border-amber-700/40 bg-amber-950/20 p-4">
-          <h2 className="text-base font-medium text-amber-200 mb-3">{ui.gainerHighAttention}</h2>
+        <div className="rounded-xl border border-amber-700/40 bg-[#FEF4E6] p-4">
+          <h2 className="text-base font-medium text-[#B45309] mb-3">{ui.gainerHighAttention}</h2>
           <div className="flex flex-wrap gap-2">
             {highAttention.map(entry => (
               <button
@@ -343,8 +343,8 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
                 onClick={() => gainers.toggleSelected(entry.ticker)}
                 className={`rounded-full border px-3 py-1.5 text-sm ${
                   gainers.selected.has(entry.ticker)
-                    ? 'border-amber-400 bg-amber-500/20 text-amber-100'
-                    : 'border-amber-700/50 bg-gray-900/60 text-amber-200'
+                    ? 'border-[#B45309] bg-[#FEF4E6] text-[#B45309] font-semibold'
+                    : 'border-amber-700/50 bg-white text-[#B45309]'
                 }`}
               >
                 {entry.name} ({entry.ticker}) · {entry.appearanceScore}
@@ -354,12 +354,12 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
         </div>
       )}
 
-      <div className="rounded-xl border border-gray-700 bg-gray-900/70 p-4">
+      <div className="rounded-xl border border-slate-900/10 bg-white p-4">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => gainers.selectAll(entries)}
-            className="rounded-md bg-gray-700 px-4 py-2.5 text-base hover:bg-gray-600"
+            className="rounded-md bg-slate-200/80 px-4 py-2.5 text-base hover:bg-slate-300/70"
           >
             {ui.gainerSelectAll}
           </button>
@@ -367,7 +367,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
             type="button"
             disabled={gainers.submitting || gainers.selected.size === 0}
             onClick={() => void handleAnalyze(Array.from(gainers.selected))}
-            className="rounded-md bg-blue-600 px-4 py-2.5 text-base hover:bg-blue-500 disabled:opacity-50"
+            className="rounded-md bg-[#0066CC] px-4 py-2.5 text-base hover:bg-[#0052A3] disabled:opacity-50"
           >
             {gainers.submitting
               ? ui.gainerAnalyzing
@@ -384,7 +384,7 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
         </div>
 
         {gainers.loading && !gainers.data ? (
-          <p className="text-base text-gray-400 py-8 text-center">{ui.gainerLoading}</p>
+          <p className="text-base text-[#6E6E73] py-8 text-center">{ui.gainerLoading}</p>
         ) : (
           <EntryTable
             language={language}
@@ -395,10 +395,10 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
         )}
       </div>
 
-      <div className="rounded-xl border border-gray-700 bg-gray-900/70 p-4">
-        <h2 className="text-base font-medium text-gray-200 mb-3">{ui.gainerAutoSettingsTitle}</h2>
-        <p className="text-sm text-gray-500 mb-4">{ui.gainerAutoSettingsHint}</p>
-        <label className="flex items-center gap-2 text-base text-gray-300">
+      <div className="rounded-xl border border-slate-900/10 bg-white p-4">
+        <h2 className="text-base font-medium text-[#1D1D1F] mb-3">{ui.gainerAutoSettingsTitle}</h2>
+        <p className="text-sm text-[#86868B] mb-4">{ui.gainerAutoSettingsHint}</p>
+        <label className="flex items-center gap-2 text-base text-[#3A3A3C]">
           <input
             type="checkbox"
             checked={gainers.preferences?.autoAnalyzeEnabled ?? false}
@@ -406,11 +406,11 @@ export const GainerLeaderboardPage: React.FC<GainerLeaderboardPageProps> = ({
             onChange={event =>
               void gainers.savePreferences({ autoAnalyzeEnabled: event.target.checked })
             }
-            className="rounded border-gray-600 bg-gray-800"
+            className="rounded border-slate-900/15 bg-[#F5F5F7]"
           />
           {ui.gainerAutoAnalyzeEnabled}
         </label>
-        <p className="mt-3 text-sm text-gray-500">{ui.gainerAutoAnalyzeRule}</p>
+        <p className="mt-3 text-sm text-[#86868B]">{ui.gainerAutoAnalyzeRule}</p>
       </div>
     </div>
   );

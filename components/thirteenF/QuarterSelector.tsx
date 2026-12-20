@@ -19,8 +19,8 @@ export const QuarterSelector: React.FC<QuarterSelectorProps> = ({
   const ui = getUIText(language);
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <label className="text-sm text-gray-400" htmlFor="thirteen-f-quarter">
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="text-xs font-medium text-[#6E6E73]" htmlFor="thirteen-f-quarter">
         {ui.thirteenFQuarter}
       </label>
       <select
@@ -30,7 +30,7 @@ export const QuarterSelector: React.FC<QuarterSelectorProps> = ({
           const next = event.target.value;
           onChange(next ? (next as ThirteenFQuarterId) : null);
         }}
-        className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+        className="rounded-xl border border-slate-900/10 bg-white px-3 py-1.5 text-xs font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
       >
         {quarters.map(item => (
           <option key={item.quarter} value={item.quarter}>

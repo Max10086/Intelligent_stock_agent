@@ -7,19 +7,19 @@ export const CumulativeReturnCell: React.FC<{
   loadingLabel: string;
 }> = ({ display, loadingLabel }) => {
   if (!display || display.status === 'idle') {
-    return <span className="text-gray-500">—</span>;
+    return <span className="text-[#86868B]">—</span>;
   }
   if (display.status === 'loading') {
-    return <span className="text-gray-500 animate-pulse">{loadingLabel}</span>;
+    return <span className="text-[#86868B] animate-pulse">{loadingLabel}</span>;
   }
   if (display.status === 'error' || display.returnPct === null) {
-    return <span className="text-gray-500">—</span>;
+    return <span className="text-[#86868B]">—</span>;
   }
 
   const positive = display.returnPct >= 0;
   return (
     <span
-      className={`font-semibold tabular-nums ${positive ? 'text-green-400' : 'text-red-400'}`}
+      className={`font-semibold tabular-nums ${positive ? 'text-[#0E9F6E]' : 'text-[#D93025]'}`}
       title={display.currentPrice ? `Latest: ${display.currentPrice}` : undefined}
     >
       {formatReturnPct(display.returnPct)}

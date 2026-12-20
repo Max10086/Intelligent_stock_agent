@@ -33,7 +33,7 @@ const SortHeader: React.FC<{
   <button
     type="button"
     onClick={() => onClick(field)}
-    className="inline-flex items-center gap-1 whitespace-nowrap hover:text-white"
+    className="inline-flex items-center gap-1 whitespace-nowrap hover:text-[#1D1D1F]"
   >
     {label}
     {activeField === field ? <span className="text-xs">{dir === 'asc' ? '↑' : '↓'}</span> : null}
@@ -62,13 +62,13 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
   );
 
   if (displayHoldings.length === 0) {
-    return <p className="text-sm text-gray-500 py-8 text-center">{ui.thirteenFHoldingsEmpty}</p>;
+    return <p className="text-sm text-[#86868B] py-8 text-center">{ui.thirteenFHoldingsEmpty}</p>;
   }
 
   return (
     <div className="overflow-x-auto">
       <table className="min-w-[960px] w-full text-left text-sm">
-        <thead className="text-xs uppercase tracking-wide text-gray-500 border-b border-gray-800">
+        <thead className="text-xs uppercase tracking-wide text-[#86868B] border-b border-slate-900/10">
           <tr>
             <th className="px-3 py-3 w-10 whitespace-nowrap">{ui.thirteenFColRank}</th>
             <th className="px-3 py-3 min-w-[4.5rem] whitespace-nowrap">{ui.thirteenFColTicker}</th>
@@ -104,17 +104,17 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
             return (
               <tr
                 key={entry.id}
-                className={`border-t border-gray-800 ${
-                  highlightTicker === entry.ticker ? 'bg-blue-950/20' : 'text-gray-300'
+                className={`border-t border-slate-900/10 ${
+                  highlightTicker === entry.ticker ? 'bg-[#EBF3FF]' : 'text-[#3A3A3C]'
                 }`}
               >
-                <td className="px-3 py-3 text-gray-400 whitespace-nowrap">{entry.rank}</td>
-                <td className="px-3 py-3 font-medium text-gray-100 whitespace-nowrap">{entry.ticker}</td>
+                <td className="px-3 py-3 text-[#6E6E73] whitespace-nowrap">{entry.rank}</td>
+                <td className="px-3 py-3 font-medium text-[#1D1D1F] whitespace-nowrap">{entry.ticker}</td>
                 <td className="px-3 py-3 max-w-[12rem] truncate">{entry.name}</td>
                 <td className="px-3 py-3 whitespace-nowrap">{entry.portfolioWeightPct.toFixed(2)}%</td>
                 <td
                   className={`px-3 py-3 whitespace-nowrap ${
-                    valueDelta != null ? deltaTextClass(valueDelta) : 'text-gray-500'
+                    valueDelta != null ? deltaTextClass(valueDelta) : 'text-[#86868B]'
                   }`}
                 >
                   {valueDelta != null ? formatUsdCompact(valueDelta) : '—'}
@@ -123,21 +123,21 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                   className={`px-3 py-3 whitespace-nowrap ${
                     entry.weightDeltaPct != null
                       ? deltaTextClass(entry.weightDeltaPct)
-                      : 'text-gray-500'
+                      : 'text-[#86868B]'
                   }`}
                 >
                   {entry.weightDeltaPct != null ? formatPct(entry.weightDeltaPct) : '—'}
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">{formatUsdCompact(entry.marketValueUsd)}</td>
-                <td className="px-3 py-3 text-gray-400 whitespace-nowrap">{entry.sector}</td>
+                <td className="px-3 py-3 text-[#6E6E73] whitespace-nowrap">{entry.sector}</td>
                 <td className="px-3 py-3 whitespace-nowrap">
                   {entry.referencePriceUsd != null
                     ? formatUsdPlain(entry.referencePriceUsd)
                     : '—'}
                 </td>
-                <td className="px-3 py-3 text-gray-400 whitespace-nowrap">
+                <td className="px-3 py-3 text-[#6E6E73] whitespace-nowrap">
                   {entry.reportDate}
-                  <span className="ml-2 rounded bg-gray-800 px-1.5 py-0.5 text-xs">13F</span>
+                  <span className="ml-2 rounded bg-[#F5F5F7] px-1.5 py-0.5 text-xs">13F</span>
                 </td>
               </tr>
             );

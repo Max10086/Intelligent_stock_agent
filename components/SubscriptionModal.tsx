@@ -28,8 +28,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   if (!user) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-        <div className="w-full max-w-lg rounded-xl border border-gray-700 bg-gray-900 p-6 shadow-2xl">
-          <p className="text-sm text-red-200">
+        <div className="w-full max-w-lg rounded-xl border border-slate-900/10 bg-white p-6 shadow-2xl">
+          <p className="text-sm text-[#D93025]">
             {language === 'cn'
               ? '无法加载账户信息。请刷新页面或检查数据库迁移是否已执行。'
               : 'Could not load your account. Refresh the page or ensure database migrations have been applied.'}
@@ -37,7 +37,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 rounded-md bg-gray-700 px-3 py-2 text-sm text-gray-200 hover:bg-gray-600"
+            className="mt-4 rounded-md bg-slate-200/80 px-3 py-2 text-sm text-[#1D1D1F] hover:bg-slate-300/70"
           >
             {language === 'cn' ? '关闭' : 'Close'}
           </button>
@@ -49,39 +49,39 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
       <div
-        className="w-full max-w-lg rounded-xl border border-gray-700 bg-gray-900 p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-slate-900/10 bg-white p-6 shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="subscription-modal-title"
       >
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
-            <h2 id="subscription-modal-title" className="text-xl font-semibold text-gray-100">
+            <h2 id="subscription-modal-title" className="text-xl font-semibold text-[#1D1D1F]">
               {ui.subscriptionTitle}
             </h2>
-            <p className="text-sm text-gray-400 mt-1">{ui.subscriptionSubtitle}</p>
+            <p className="text-sm text-[#6E6E73] mt-1">{ui.subscriptionSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-gray-200"
+            className="rounded-md px-2 py-1 text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
             aria-label={language === 'cn' ? '关闭' : 'Close'}
           >
             ×
           </button>
         </div>
 
-        <ul className="mb-5 space-y-2 text-sm text-gray-300">
+        <ul className="mb-5 space-y-2 text-sm text-[#3A3A3C]">
           {ui.subscriptionBenefits.map((benefit, index) => (
             <li key={index} className="flex gap-2">
-              <span className="text-green-400">✓</span>
+              <span className="text-[#0E9F6E]">✓</span>
               <span>{benefit}</span>
             </li>
           ))}
         </ul>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+          <div className="mb-4 rounded-lg border border-red-500/40 bg-[#FDECEB] px-3 py-2 text-sm text-[#D93025]">
             {error}
           </div>
         )}
@@ -98,7 +98,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           onError={setError}
         />
 
-        <p className="mt-4 text-xs text-gray-500">{ui.subscriptionFootnote}</p>
+        <p className="mt-4 text-xs text-[#86868B]">{ui.subscriptionFootnote}</p>
       </div>
     </div>
   );

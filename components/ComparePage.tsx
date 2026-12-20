@@ -38,11 +38,11 @@ const dimensionLabels = (lang: Language) =>
 
 const ScoreBar: React.FC<{ label: string; value: number }> = ({ label, value }) => (
   <div className="space-y-1">
-    <div className="flex justify-between text-xs text-gray-400">
+    <div className="flex justify-between text-xs text-[#6E6E73]">
       <span>{label}</span>
       <span>{value}</span>
     </div>
-    <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+    <div className="h-2 bg-slate-200/80 rounded-full overflow-hidden">
       <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   </div>
@@ -100,8 +100,8 @@ const CompareResultsPanel: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-100">{ui.compareResultsTitle}</h2>
-          <p className="text-sm text-gray-400 mt-1">
+          <h2 className="text-xl font-bold text-[#1D1D1F]">{ui.compareResultsTitle}</h2>
+          <p className="text-sm text-[#6E6E73] mt-1">
             {ui.compareRunAt}: {new Date(run.createdAt).toLocaleString()}
           </p>
         </div>
@@ -111,7 +111,7 @@ const CompareResultsPanel: React.FC<{
               type="button"
               disabled={isRunning}
               onClick={() => onFollowUp(false)}
-              className="px-3 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-md"
+              className="px-3 py-2 text-sm bg-[#0066CC] hover:bg-[#0052A3] disabled:opacity-50 rounded-md"
             >
               {ui.compareFollowUp}
             </button>
@@ -119,7 +119,7 @@ const CompareResultsPanel: React.FC<{
               type="button"
               disabled={isRunning}
               onClick={() => onFollowUp(true)}
-              className="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 disabled:opacity-50 rounded-md"
+              className="px-3 py-2 text-sm bg-slate-200/80 hover:bg-slate-300/70 disabled:opacity-50 rounded-md"
             >
               {ui.compareFollowUpRefreshReports}
             </button>
@@ -127,9 +127,9 @@ const CompareResultsPanel: React.FC<{
         )}
       </div>
 
-      <div className="rounded-lg border border-green-500/30 bg-green-950/20 px-4 py-3 text-sm">
-        <div className="font-medium text-green-300">{ui.compareSavedToDb}</div>
-        <p className="text-gray-400 mt-1">
+      <div className="rounded-lg border border-green-500/30 bg-[#E8F7F0] px-4 py-3 text-sm">
+        <div className="font-medium text-[#0E9F6E]">{ui.compareSavedToDb}</div>
+        <p className="text-[#6E6E73] mt-1">
           {ui.compareSavedHint}
           {onOpenHistorySidebar && (
             <>
@@ -144,33 +144,33 @@ const CompareResultsPanel: React.FC<{
             </>
           )}
         </p>
-        <div className="mt-2 font-mono text-xs text-gray-500 space-y-1">
+        <div className="mt-2 font-mono text-xs text-[#86868B] space-y-1">
           <div>{ui.compareSessionId}: {run.sessionId}</div>
           <div>{ui.compareRunId}: {run.runId}</div>
         </div>
       </div>
 
       {run.changeSummary && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-4">
-          <h3 className="text-sm font-semibold text-amber-200 mb-2">{ui.compareChangeSummary}</h3>
-          <p className="text-sm text-gray-200 whitespace-pre-wrap">{run.changeSummary}</p>
+        <div className="rounded-lg border border-amber-500/30 bg-[#FEF4E6] p-4">
+          <h3 className="text-sm font-semibold text-[#B45309] mb-2">{ui.compareChangeSummary}</h3>
+          <p className="text-sm text-[#1D1D1F] whitespace-pre-wrap">{run.changeSummary}</p>
         </div>
       )}
 
-      <div className="rounded-lg border border-gray-700 bg-gray-800/60 p-4">
-        <h3 className="text-sm font-semibold text-gray-300 mb-2">{ui.compareHotTopics}</h3>
-        <p className="text-xs text-gray-500 mb-3">
+      <div className="rounded-lg border border-slate-900/10 bg-[#F5F5F7] p-4">
+        <h3 className="text-sm font-semibold text-[#3A3A3C] mb-2">{ui.compareHotTopics}</h3>
+        <p className="text-xs text-[#86868B] mb-3">
           {ui.compareHotTopicsAt}: {new Date(run.marketHotTopics.fetchedAt).toLocaleString()}
         </p>
         <div className="space-y-3">
           {Object.entries(run.marketHotTopics.markets).map(([market, data]) => (
             <div key={market}>
-              <div className="text-xs font-medium text-blue-300 mb-1">{market}</div>
+              <div className="text-xs font-medium text-[#0066CC] mb-1">{market}</div>
               <div className="flex flex-wrap gap-2">
                 {(data?.themes || []).slice(0, 8).map(theme => (
                   <span
                     key={theme.name}
-                    className="text-xs px-2 py-1 rounded-full bg-gray-700 text-gray-200"
+                    className="text-xs px-2 py-1 rounded-full bg-slate-200/80 text-[#1D1D1F]"
                     title={theme.brief}
                   >
                     {theme.name}
@@ -194,46 +194,46 @@ const CompareResultsPanel: React.FC<{
           return (
             <div
               key={entry.itemId}
-              className="rounded-lg border border-gray-700 bg-gray-800/80 p-4 space-y-3"
+              className="rounded-lg border border-slate-900/10 bg-[#F5F5F7] p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-bold text-blue-400">#{entry.rank}</span>
+                <span className="text-lg font-bold text-[#0066CC]">#{entry.rank}</span>
                 <span className="text-lg font-semibold">{item?.name || entry.itemId}</span>
                 {item && (
-                  <span className="text-sm text-gray-400">
+                  <span className="text-sm text-[#6E6E73]">
                     {item.ticker} · {item.companyRole} · {new Date(item.snapshotAt).toLocaleDateString()}
                   </span>
                 )}
-                <span className="ml-auto text-sm font-mono text-green-400">
+                <span className="ml-auto text-sm font-mono text-[#0E9F6E]">
                   {labels.composite}: {entry.compositeScore}
                 </span>
               </div>
 
               {(tracking || fallbackPrice) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-md bg-gray-900/50 px-3 py-2">
-                    <p className="text-gray-500">{ui.returnTrackingCurrentPrice}</p>
-                    <p className="text-base font-semibold text-white mt-1">
+                  <div className="rounded-md bg-white px-3 py-2">
+                    <p className="text-[#86868B]">{ui.returnTrackingCurrentPrice}</p>
+                    <p className="text-base font-semibold text-[#1D1D1F] mt-1">
                       {formatDisplayPrice(displayPrice, exchange)}
                       {isRefreshing && !tracking?.currentPrice && (
-                        <span className="ml-1 text-[10px] text-gray-500 font-normal">
+                        <span className="ml-1 text-[10px] text-[#86868B] font-normal">
                           {language === 'cn' ? '更新中…' : 'updating…'}
                         </span>
                       )}
                     </p>
                   </div>
-                  <div className="rounded-md bg-gray-900/50 px-3 py-2">
-                    <p className="text-gray-500">{ui.returnTrackingReturn}</p>
+                  <div className="rounded-md bg-white px-3 py-2">
+                    <p className="text-[#86868B]">{ui.returnTrackingReturn}</p>
                     <p
                       className={`text-base font-semibold mt-1 ${
                         displayReturnPct !== null &&
                         displayReturnPct !== undefined &&
                         displayReturnPct >= 0
-                          ? 'text-green-400'
+                          ? 'text-[#0E9F6E]'
                           : displayReturnPct !== null &&
                               displayReturnPct !== undefined
-                            ? 'text-red-400'
-                            : 'text-gray-300'
+                            ? 'text-[#D93025]'
+                            : 'text-[#3A3A3C]'
                       }`}
                     >
                       {displayReturnPct !== null && displayReturnPct !== undefined
@@ -255,19 +255,19 @@ const CompareResultsPanel: React.FC<{
 
               {entry.matchedThemes.length > 0 && (
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">{ui.compareMatchedThemes}</div>
-                  <ul className="text-sm text-gray-300 space-y-1">
+                  <div className="text-xs text-[#86868B] mb-1">{ui.compareMatchedThemes}</div>
+                  <ul className="text-sm text-[#3A3A3C] space-y-1">
                     {entry.matchedThemes.map(theme => (
                       <li key={theme.theme}>
-                        <span className="text-blue-300">{theme.theme}</span>
-                        <span className="text-gray-500"> ({theme.relevance})</span> — {theme.reason}
+                        <span className="text-[#0066CC]">{theme.theme}</span>
+                        <span className="text-[#86868B]"> ({theme.relevance})</span> — {theme.reason}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {entry.rationale && <p className="text-sm text-gray-300">{entry.rationale}</p>}
+              {entry.rationale && <p className="text-sm text-[#3A3A3C]">{entry.rationale}</p>}
 
               {(tracking || fallbackPrice) && (
                 <ReturnTrackingPanel
@@ -288,13 +288,13 @@ const CompareResultsPanel: React.FC<{
       </div>
 
       {run.portfolioSummary && (
-        <div className="rounded-lg border border-gray-700 bg-gray-800/60 p-4">
-          <h3 className="text-sm font-semibold text-gray-300 mb-2">{ui.comparePortfolioSummary}</h3>
-          <p className="text-sm text-gray-200 whitespace-pre-wrap">{run.portfolioSummary}</p>
+        <div className="rounded-lg border border-slate-900/10 bg-[#F5F5F7] p-4">
+          <h3 className="text-sm font-semibold text-[#3A3A3C] mb-2">{ui.comparePortfolioSummary}</h3>
+          <p className="text-sm text-[#1D1D1F] whitespace-pre-wrap">{run.portfolioSummary}</p>
         </div>
       )}
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-[#86868B]">
         {run.methodologyNote ||
           `Weights: ${COMPARE_WEIGHTS.conviction}/${COMPARE_WEIGHTS.upside}/${COMPARE_WEIGHTS.downsideProtection}/${COMPARE_WEIGHTS.marketThemeFit}`}
       </p>
@@ -393,7 +393,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
               if (isRunning) return;
               cancelComparePolling();
             }}
-            className="text-sm text-blue-400 hover:text-blue-300 disabled:opacity-40"
+            className="text-sm text-[#0066CC] hover:text-[#0066CC] disabled:opacity-40"
           >
             ← {ui.compareBackToBasket}
           </button>
@@ -404,7 +404,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
             onClick={() => {
               cancelComparePolling();
             }}
-            className="text-sm text-blue-400 hover:text-blue-300"
+            className="text-sm text-[#0066CC] hover:text-[#0066CC]"
           >
             ← {ui.compareResultsTitle}
           </button>
@@ -418,7 +418,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
           />
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/20 px-4 py-3 text-sm text-red-300">
+          <div className="rounded-lg border border-red-500/40 bg-[#FDECEB] px-4 py-3 text-sm text-[#D93025]">
             {error}
           </div>
         )}
@@ -432,7 +432,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
         <button
           type="button"
           onClick={() => setActiveRun(null)}
-          className="text-sm text-blue-400 hover:text-blue-300"
+          className="text-sm text-[#0066CC] hover:text-[#0066CC]"
         >
           ← {ui.compareBackToBasket}
         </button>
@@ -450,8 +450,8 @@ export const ComparePage: React.FC<ComparePageProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-100">{ui.compareTitle}</h1>
-        <p className="text-sm text-gray-400 mt-1">{ui.compareSubtitle}</p>
+        <h1 className="text-2xl font-bold text-[#1D1D1F]">{ui.compareTitle}</h1>
+        <p className="text-sm text-[#6E6E73] mt-1">{ui.compareSubtitle}</p>
         <p className="text-sm text-purple-300/90 mt-2">
           {ui.compareHistoryInSidebar}
           {onOpenHistorySidebar && (
@@ -470,17 +470,17 @@ export const ComparePage: React.FC<ComparePageProps> = ({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500/40 bg-red-950/20 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-lg border border-red-500/40 bg-[#FDECEB] px-4 py-3 text-sm text-[#D93025]">
           {error}
         </div>
       )}
 
       <>
           {basket.length > 0 && (
-            <div className="rounded-lg border border-gray-700 bg-gray-800/60 p-4 space-y-3">
+            <div className="rounded-lg border border-slate-900/10 bg-[#F5F5F7] p-4 space-y-3">
               <div className="flex justify-between items-center">
-                <h2 className="text-sm font-semibold text-gray-300">{ui.compareSelected}</h2>
-                <button type="button" onClick={clearBasket} className="text-xs text-gray-400 hover:text-gray-200">
+                <h2 className="text-sm font-semibold text-[#3A3A3C]">{ui.compareSelected}</h2>
+                <button type="button" onClick={clearBasket} className="text-xs text-[#6E6E73] hover:text-[#1D1D1F]">
                   {ui.compareClearBasket}
                 </button>
               </div>
@@ -488,12 +488,12 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                 {basket.map(item => (
                   <span
                     key={`${item.reportId}::${item.companyId}`}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-sm"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-200/80 text-sm"
                   >
                     {item.name} {item.ticker ? `(${item.ticker})` : ''}
                     <button
                       type="button"
-                      className="text-gray-400 hover:text-white"
+                      className="text-[#6E6E73] hover:text-[#1D1D1F]"
                       onClick={() => removeFromBasket(item.reportId, item.companyId)}
                     >
                       ×
@@ -505,7 +505,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                 type="button"
                 disabled={basket.length < 2 || isRunning}
                 onClick={() => void handleRunCompare()}
-                className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-md text-sm font-medium"
+                className="w-full sm:w-auto px-4 py-2 bg-[#0066CC] hover:bg-[#0052A3] disabled:opacity-50 rounded-md text-sm font-medium"
               >
                 {isRunning ? ui.compareRunning : ui.compareStart}
               </button>
@@ -513,33 +513,33 @@ export const ComparePage: React.FC<ComparePageProps> = ({
           )}
 
           <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-gray-300">{ui.comparePickFromHistory}</h2>
+            <h2 className="text-sm font-semibold text-[#3A3A3C]">{ui.comparePickFromHistory}</h2>
             {history.length === 0 && (
-              <p className="text-sm text-gray-500">{ui.compareNoHistory}</p>
+              <p className="text-sm text-[#86868B]">{ui.compareNoHistory}</p>
             )}
             {history.map(report => {
               const focus = report.focusCompany;
               const date = new Date(report.timestamp).toLocaleDateString();
               const isExpanded = expandedReportId === report.id;
               return (
-                <div key={report.id} className="rounded-lg border border-gray-700 bg-gray-800/40">
+                <div key={report.id} className="rounded-lg border border-slate-900/10 bg-[#F5F5F7]">
                   <button
                     type="button"
                     onClick={() => void expandReport(report.id)}
-                    className="w-full text-left px-4 py-3 flex justify-between items-center hover:bg-gray-800/80"
+                    className="w-full text-left px-4 py-3 flex justify-between items-center hover:bg-[#F5F5F7]"
                   >
                     <span>
                       <span className="font-medium">{focus?.profile.name || report.query}</span>
-                      <span className="text-gray-500 text-sm ml-2">{date}</span>
+                      <span className="text-[#86868B] text-sm ml-2">{date}</span>
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-[#86868B]">
                       {loadingReportId === report.id ? '...' : isExpanded ? '▲' : '▼'}
                     </span>
                   </button>
                   {isExpanded && (
-                    <div className="px-4 pb-3 space-y-2 border-t border-gray-700/60">
+                    <div className="px-4 pb-3 space-y-2 border-t border-slate-900/10">
                       {expandedCompanies.length === 0 && (
-                        <p className="text-sm text-gray-500 py-2">{ui.compareNoEligible}</p>
+                        <p className="text-sm text-[#86868B] py-2">{ui.compareNoEligible}</p>
                       )}
                       {expandedCompanies.map(company => {
                         const key = `${company.reportId}::${company.companyId}`;
@@ -547,7 +547,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                         return (
                           <label
                             key={key}
-                            className="flex items-center gap-3 py-2 px-2 rounded hover:bg-gray-800/60 cursor-pointer"
+                            className="flex items-center gap-3 py-2 px-2 rounded hover:bg-[#F5F5F7] cursor-pointer"
                           >
                             <input
                               type="checkbox"
@@ -560,7 +560,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                             />
                             <span className="text-sm">
                               {company.name} {company.ticker ? `(${company.ticker})` : ''}
-                              <span className="text-gray-500 ml-2">
+                              <span className="text-[#86868B] ml-2">
                                 {company.role} · {company.reportLanguage.toUpperCase()}
                               </span>
                             </span>
@@ -570,7 +570,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                       <button
                         type="button"
                         onClick={() => onLoadReport(report.id)}
-                        className="text-xs text-blue-400 hover:text-blue-300"
+                        className="text-xs text-[#0066CC] hover:text-[#0066CC]"
                       >
                         {ui.compareOpenReport}
                       </button>

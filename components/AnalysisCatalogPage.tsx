@@ -65,7 +65,7 @@ const writeStoredActiveCategory = (userId: string | null, category: ConclusionCa
 };
 
 const cardShellClass =
-  'rounded-2xl border border-gray-600/80 bg-gray-800/60 shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
+  'rounded-2xl border border-slate-900/15 bg-[#F5F5F7] shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
 
 const StatCard: React.FC<{
   label: string;
@@ -77,11 +77,11 @@ const StatCard: React.FC<{
 }> = ({ label, value, winRateLabel, active, tone, onClick }) => {
   const toneClass = {
     emerald: active
-      ? 'border-emerald-400/60 bg-emerald-950/40 text-emerald-200 ring-1 ring-emerald-400/40'
-      : 'border-emerald-500/30 bg-emerald-950/20 text-emerald-300 hover:bg-emerald-950/30',
+      ? 'border-emerald-400/60 bg-[#E8F7F0] text-[#0E9F6E] ring-1 ring-emerald-400/40'
+      : 'border-emerald-500/30 bg-[#E8F7F0] text-[#0E9F6E] hover:bg-[#E8F7F0]',
     green: active
-      ? 'border-green-400/60 bg-green-950/40 text-green-200 ring-1 ring-green-400/40'
-      : 'border-green-500/30 bg-green-950/20 text-green-300 hover:bg-green-950/30',
+      ? 'border-green-400/60 bg-[#E8F7F0] text-[#0E9F6E] ring-1 ring-green-400/40'
+      : 'border-green-500/30 bg-[#E8F7F0] text-[#0E9F6E] hover:bg-[#E8F7F0]',
     teal: active
       ? 'border-teal-400/60 bg-teal-950/40 text-teal-200 ring-1 ring-teal-400/40'
       : 'border-teal-500/30 bg-teal-950/20 text-teal-300 hover:bg-teal-950/30',
@@ -89,8 +89,8 @@ const StatCard: React.FC<{
       ? 'border-yellow-400/60 bg-yellow-950/40 text-yellow-200 ring-1 ring-yellow-400/40'
       : 'border-yellow-500/30 bg-yellow-950/20 text-yellow-300 hover:bg-yellow-950/30',
     red: active
-      ? 'border-red-400/60 bg-red-950/40 text-red-200 ring-1 ring-red-400/40'
-      : 'border-red-500/30 bg-red-950/20 text-red-300 hover:bg-red-950/30',
+      ? 'border-red-400/60 bg-[#FDECEB] text-[#D93025] ring-1 ring-red-400/40'
+      : 'border-red-500/30 bg-[#FDECEB] text-[#D93025] hover:bg-[#FDECEB]',
   }[tone];
 
   return (
@@ -100,9 +100,9 @@ const StatCard: React.FC<{
       className={`rounded-xl border px-4 py-3 text-center transition-colors cursor-pointer ${toneClass}`}
     >
       <div className="text-2xl font-bold tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-gray-400">{label}</div>
+      <div className="mt-1 text-xs text-[#6E6E73]">{label}</div>
       {winRateLabel ? (
-        <div className="mt-1.5 text-[11px] tabular-nums text-gray-300">{winRateLabel}</div>
+        <div className="mt-1.5 text-[11px] tabular-nums text-[#3A3A3C]">{winRateLabel}</div>
       ) : null}
     </button>
   );
@@ -385,19 +385,19 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
   return (
     <section className="w-full max-w-6xl mx-auto px-2 sm:px-4 py-8 sm:py-10 fade-in">
       <BrandMark language={language} variant="hero" />
-      <p className="mt-6 sm:mt-8 text-center text-base sm:text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed">
+      <p className="mt-6 sm:mt-8 text-center text-base sm:text-lg text-[#6E6E73] max-w-2xl mx-auto leading-relaxed">
         {uiText.catalogSubtitle}
       </p>
 
       <div className={`${cardShellClass} p-4 sm:p-6 mt-8 sm:mt-10`}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-gray-100">{uiText.catalogTitle}</h2>
+            <h2 className="text-lg font-semibold text-[#1D1D1F]">{uiText.catalogTitle}</h2>
             <button
               type="button"
               onClick={() => handleRefresh()}
               disabled={loadingInitial || loadingMore}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-gray-600 bg-gray-900/50 hover:bg-gray-700/60 text-gray-300 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-slate-900/15 bg-white hover:bg-slate-200/80 text-[#3A3A3C] transition-colors disabled:opacity-50"
               title={uiText.catalogRefresh}
             >
               <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingInitial || loadingMore ? 'animate-spin' : ''}`} />
@@ -405,7 +405,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
             </button>
           </div>
           {!loadingInitial && items.length > 0 && (
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-[#6E6E73]">
               {loadedCountLabel}
               {hasMore && loadingMore ? ` · ${uiText.catalogHasMore}` : ''}
             </p>
@@ -435,19 +435,19 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
           ))}
         </div>
 
-        {error && <div className="mb-4 text-sm text-red-400">{error}</div>}
-        {loadError && <div className="mb-4 text-sm text-red-400">{loadError}</div>}
+        {error && <div className="mb-4 text-sm text-[#D93025]">{error}</div>}
+        {loadError && <div className="mb-4 text-sm text-[#D93025]">{loadError}</div>}
 
         {loadingInitial ? (
-          <div className="py-16 text-center text-gray-400">{uiText.catalogLoading}</div>
+          <div className="py-16 text-center text-[#6E6E73]">{uiText.catalogLoading}</div>
         ) : items.length === 0 ? (
-          <div className="py-16 text-center text-gray-400">{uiText.catalogEmpty}</div>
+          <div className="py-16 text-center text-[#6E6E73]">{uiText.catalogEmpty}</div>
         ) : activeItems.length === 0 ? (
-          <div className="py-16 text-center text-gray-400">{uiText.catalogEmptyCategory}</div>
+          <div className="py-16 text-center text-[#6E6E73]">{uiText.catalogEmptyCategory}</div>
         ) : (
           <>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-[#6E6E73]">
                 {uiText[getCatalogCategoryLabelKey(activeCategory)]}
                 {' · '}
                 {activeItems.length}
@@ -463,43 +463,43 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                   type="button"
                   onClick={() => void handleDownloadCategory()}
                   disabled={downloadingCategory || downloadingReportId !== null}
-                  className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border border-gray-600 bg-gray-900/50 hover:bg-gray-700/60 text-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border border-slate-900/15 bg-white hover:bg-slate-200/80 text-[#1D1D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {downloadingCategory ? uiText.catalogDownloadingCategory : uiText.catalogDownloadCategory}
                 </button>
                 {categoryDownloadProgress && (
-                  <span className="text-xs text-gray-500">{categoryDownloadProgress}</span>
+                  <span className="text-xs text-[#86868B]">{categoryDownloadProgress}</span>
                 )}
                 {hasMore && (
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-[#86868B]">
                     {uiText.catalogDownloadCategoryPartial.replace('{count}', String(activeItems.length))}
                   </span>
                 )}
               </div>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-gray-700/80">
+            <div className="overflow-x-auto rounded-xl border border-slate-900/10">
             <table className="w-full min-w-[820px]">
               <thead>
-                <tr className="border-b border-gray-700 bg-gray-900/40">
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-slate-900/10 bg-white">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColTicker}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColCompany}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColPrice}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.catalogColCumulativeReturn}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColConclusion}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.catalogColAnalyzedAt}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColActions}
                   </th>
                 </tr>
@@ -513,22 +513,22 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                   return (
                     <tr
                       key={item.id}
-                      className="border-b border-gray-700/50 hover:bg-gray-700/20 transition-colors"
+                      className="border-b border-slate-900/10 hover:bg-slate-200/80 transition-colors"
                     >
                       <td
-                        className="py-3 px-3 font-semibold text-blue-400 truncate max-w-[7rem]"
+                        className="py-3 px-3 font-semibold text-[#0066CC] truncate max-w-[7rem]"
                         title={item.ticker}
                       >
                         {item.ticker}
                       </td>
                       <td
-                        className="py-3 px-3 text-gray-200 text-sm truncate max-w-[10rem]"
+                        className="py-3 px-3 text-[#1D1D1F] text-sm truncate max-w-[10rem]"
                         title={item.companyName || ''}
                       >
                         {item.companyName || '-'}
                       </td>
                       <td
-                        className="py-3 px-3 text-gray-200 text-sm whitespace-nowrap"
+                        className="py-3 px-3 text-[#1D1D1F] text-sm whitespace-nowrap"
                         title={formatPrice(item)}
                       >
                         {formatPrice(item)}
@@ -540,7 +540,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                         />
                       </td>
                       <td
-                        className="py-3 px-3 text-gray-300 text-sm min-w-[8rem]"
+                        className="py-3 px-3 text-[#3A3A3C] text-sm min-w-[8rem]"
                         title={item.overallConclusion || ''}
                       >
                         {item.overallConclusion ? (
@@ -550,7 +550,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                             >
                               {tagLabel}
                             </span>
-                            <div className="text-gray-400 text-xs line-clamp-2">
+                            <div className="text-[#6E6E73] text-xs line-clamp-2">
                               {item.overallConclusion}
                             </div>
                           </div>
@@ -559,7 +559,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                         )}
                       </td>
                       <td
-                        className="py-3 px-3 text-gray-400 text-sm whitespace-nowrap"
+                        className="py-3 px-3 text-[#6E6E73] text-sm whitespace-nowrap"
                         title={formatDateTime(item.completedAt, language)}
                       >
                         {formatDateTime(item.completedAt, language)}
@@ -570,7 +570,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                             type="button"
                             onClick={() => void handleLoadReport(item)}
                             disabled={loadingReportId === item.id || downloadingReportId === item.id}
-                            className="text-xs px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="text-xs px-3 py-1.5 rounded-lg bg-[#0066CC] hover:bg-[#0052A3] text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {loadingReportId === item.id
                               ? uiText.batchLoadingReport
@@ -584,7 +584,7 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
                               loadingReportId === item.id ||
                               downloadingCategory
                             }
-                            className="text-xs px-3 py-1.5 rounded-lg border border-gray-600 bg-gray-900/50 hover:bg-gray-700/60 text-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="text-xs px-3 py-1.5 rounded-lg border border-slate-900/15 bg-white hover:bg-slate-200/80 text-[#1D1D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {downloadingReportId === item.id
                               ? uiText.catalogDownloadingTxt
@@ -602,11 +602,11 @@ export const AnalysisCatalogPage: React.FC<AnalysisCatalogPageProps> = ({
         )}
 
         {!loadingInitial && loadingMore && (
-          <p className="mt-4 text-center text-sm text-gray-500">{uiText.catalogLoadingMore}</p>
+          <p className="mt-4 text-center text-sm text-[#86868B]">{uiText.catalogLoadingMore}</p>
         )}
 
         {categoryCounts.other > 0 && (
-          <p className="mt-4 text-xs text-gray-500">
+          <p className="mt-4 text-xs text-[#86868B]">
             {uiText.catalogOtherCount.replace('{count}', String(categoryCounts.other))}
           </p>
         )}

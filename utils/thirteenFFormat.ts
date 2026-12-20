@@ -112,14 +112,14 @@ export const hasOppositeShareValueSign = (
   Math.sign(sharesDelta) !== Math.sign(marketValueDeltaUsd);
 
 export const CHANGE_BADGE_CLASS: Record<ThirteenFPositionChangeCategory, string> = {
-  NEW: 'border-emerald-600/60 bg-emerald-950/40 text-emerald-300',
-  ADD: 'border-green-600/60 bg-green-950/40 text-green-300',
-  REDUCE: 'border-orange-600/60 bg-orange-950/40 text-orange-300',
-  CLEAR: 'border-red-700/60 bg-red-950/40 text-red-300',
+  NEW: 'border-[#0066CC]/25 bg-[#EBF3FF] text-[#0066CC]',
+  ADD: 'border-[#0E9F6E]/25 bg-[#E8F7F0] text-[#0E9F6E]',
+  REDUCE: 'border-[#B45309]/25 bg-[#FEF4E6] text-[#B45309]',
+  CLEAR: 'border-[#D93025]/25 bg-[#FDECEB] text-[#D93025]',
 };
 
 export const deltaTextClass = (value: number): string => {
-  if (value > 0) return 'text-emerald-400';
-  if (value < 0) return 'text-red-400';
-  return 'text-gray-400';
+  if (value > 0) return 'text-[#0E9F6E]';
+  if (value < 0) return 'text-[#D93025]';
+  return 'text-[#6E6E73]';
 };

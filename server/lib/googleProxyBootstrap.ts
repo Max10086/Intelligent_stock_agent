@@ -142,10 +142,18 @@ const applyGoogleProxy = (): void => {
 
   const fetchWithGoogleProxy: typeof fetch = (input, init) => {
     if (shouldUseGoogleProxy(input)) {
-      return nodeFetch(input as Parameters<typeof nodeFetch>[0], {
-        ...(init as RequestInit),
-        agent,
-      }) as unknown as Promise<Response>;
+      return (
+        nodeFetch(input as Parameters<typeof nodeFetch>[0], {
+          ...(init as RequestInit),
+          agent,
+        }) as unknown as Promise<Response>
+      ).catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/ECONNREFUSED/i.test(msg)) {
+          return nativeFetch(input, init);
+        }
+        throw err;
+      });
     }
     return nativeFetch(input, init);
   };

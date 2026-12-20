@@ -56,6 +56,30 @@ export const getThirteenFBundleFromDbCache = async (
   return parsePayload(row.payload);
 };
 
+/** Fast DB-cache-only read of up to N most recent cached quarters for an institution (never triggers SEC network fetch). */
+export const getRecentCachedBundlesForCik = async (
+  cik: string,
+  limit = 4
+): Promise<ThirteenFEdgarRawBundle[]> => {
+  const normalizedCik = normalizeThirteenFCik(cik);
+  const rows = await withPrismaRetry(
+    () =>
+      prisma.thirteenFBundleCache.findMany({
+        where: { cik: normalizedCik },
+        orderBy: { quarter: 'desc' },
+        take: Math.max(1, Math.min(limit, 8)),
+      }),
+    '13f-cache.readRecent'
+  );
+
+  const bundles: ThirteenFEdgarRawBundle[] = [];
+  for (const row of rows) {
+    const parsed = parsePayload(row.payload);
+    if (parsed) bundles.push(parsed);
+  }
+  return bundles;
+};
+
 export const getThirteenFBundleCacheMeta = async (
   cik: string,
   quarter?: ThirteenFQuarterId | null

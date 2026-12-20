@@ -33,8 +33,8 @@ export const UsageBanner: React.FC<UsageBannerProps> = ({ language, usage, onUpg
 
   const bannerClass =
     usage.tier === 'locked'
-      ? 'border-amber-500/40 bg-amber-950/25 text-amber-100'
-      : 'border-blue-500/30 bg-blue-950/20 text-blue-100';
+      ? 'border-[#B45309]/30 bg-[#FEF4E6] text-[#B45309]'
+      : 'border-[#0066CC]/25 bg-[#EBF3FF] text-[#0066CC]';
 
   return (
     <div

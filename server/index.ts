@@ -53,7 +53,7 @@ app.post(
 );
 
 // Full analysis reports (multi-company Q&A) can exceed Express's default 100kb limit
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '40mb' }));
 
 // Health check
 app.get('/health', (req, res) => {

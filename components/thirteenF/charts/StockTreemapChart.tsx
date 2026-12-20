@@ -142,7 +142,7 @@ export const StockTreemapChart: React.FC<StockTreemapChartProps> = ({ slices }) 
             };
           },
           itemStyle: {
-            borderColor: '#111827',
+            borderColor: '#FFFFFF',
             borderWidth: 2,
             gapWidth: 3,
           },

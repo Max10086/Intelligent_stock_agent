@@ -23,34 +23,44 @@ export const WatchlistInstitutionRow: React.FC<{
   onRemove,
 }) => (
   <div
-    className={`flex items-center gap-1 rounded-md px-1 py-1.5 ${
-      selected ? 'bg-blue-600/20' : 'hover:bg-gray-800'
+    className={`flex items-center gap-1.5 rounded-xl px-2 py-1.5 transition-colors ${
+      selected ? 'bg-[#EBF3FF] text-[#0066CC]' : 'hover:bg-black/[0.04] text-[#1D1D1F]'
     }`}
   >
     <button
       type="button"
       onClick={onToggleStar}
-      className={`shrink-0 rounded p-1 text-base leading-none transition-colors ${
+      className={`shrink-0 rounded p-0.5 transition-colors ${
         starred
-          ? 'text-amber-400 hover:text-amber-300'
-          : 'text-gray-600 hover:text-amber-400/80'
+          ? 'text-[#B45309] hover:text-[#92400E]'
+          : 'text-[#86868B] hover:text-[#B45309]'
       }`}
       aria-label={starred ? unstarLabel : starLabel}
       title={starred ? unstarLabel : starLabel}
     >
-      {starred ? '★' : '☆'}
+      <svg
+        className="w-3.5 h-3.5"
+        viewBox="0 0 24 24"
+        fill={starred ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
     </button>
     <button
       type="button"
       onClick={onSelect}
-      className="min-w-0 flex-1 truncate text-left text-sm text-gray-200"
+      className={`min-w-0 flex-1 truncate text-left text-xs ${
+        selected ? 'font-semibold text-[#0066CC]' : 'font-medium text-[#1D1D1F]'
+      }`}
     >
       {name}
     </button>
     <button
       type="button"
       onClick={onRemove}
-      className="shrink-0 px-1 text-xs text-gray-500 hover:text-red-300"
+      className="shrink-0 px-1 text-xs text-[#86868B] hover:text-[#D93025] transition-colors"
       aria-label={removeLabel}
     >
       ×

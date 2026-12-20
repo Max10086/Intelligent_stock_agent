@@ -74,3 +74,15 @@ prisma/dev.db-journal
 # server/generated/
 
 /generated/prisma
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local agent metadata & large regeneratable runtime caches
+.gemini/
+server/data/quantAsymmetryCache.json
+server/data/quantAsymmetryCacheV2.json
+server/data/secTickerCikMap.json
+server/data/featuredScanCache.json
+server/data/tickerLookupSnapshots.json

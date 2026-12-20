@@ -51,19 +51,19 @@ const majorEventLabel = (
 const majorEventClass = (event: ThirteenFStakeMajorEvent): string => {
   switch (event) {
     case 'NEW_5PCT_STAKE':
-      return 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200';
+      return 'border-emerald-500/40 bg-[#E8F7F0] text-[#0E9F6E]';
     case 'POSITION_CHANGE':
-      return 'border-amber-500/40 bg-amber-950/40 text-amber-200';
+      return 'border-amber-500/40 bg-[#FEF4E6] text-[#B45309]';
     default:
-      return 'border-gray-600 bg-gray-900/60 text-gray-300';
+      return 'border-slate-900/15 bg-white text-[#3A3A3C]';
   }
 };
 
 const formTypeClass = (formType: string): string => {
   if (formType.includes('13D')) {
-    return 'border-blue-500/40 bg-blue-950/40 text-blue-200';
+    return 'border-blue-500/40 bg-[#EBF3FF] text-[#0066CC]';
   }
-  return 'border-violet-500/40 bg-violet-950/40 text-violet-200';
+  return 'border-violet-500/40 bg-[#F3EFFE] text-[#6D28D9]';
 };
 
 const formatFilingDate = (value: string, language: Language): string => {
@@ -121,7 +121,7 @@ const TargetCell: React.FC<{
   const name = filing.targetCompanyName?.trim() ?? '';
 
   if (!ticker && !name) {
-    return <span className="text-gray-500">{ui.thirteenFStakeTargetUnknown}</span>;
+    return <span className="text-[#86868B]">{ui.thirteenFStakeTargetUnknown}</span>;
   }
 
   return (
@@ -129,7 +129,7 @@ const TargetCell: React.FC<{
       {ticker ? (
         <span className="shrink-0 font-semibold tracking-wide text-sky-300">{ticker}</span>
       ) : null}
-      {name ? <span className="truncate text-gray-200">{name}</span> : null}
+      {name ? <span className="truncate text-[#1D1D1F]">{name}</span> : null}
     </span>
   );
 };
@@ -144,7 +144,7 @@ const OwnershipCell: React.FC<{
     <span className="min-w-0 whitespace-nowrap">
       <span>{formatOwnershipPct(filing.ownershipPct)}</span>
       {filing.priorOwnershipPct != null ? (
-        <span className="ml-1 text-xs text-gray-500">
+        <span className="ml-1 text-xs text-[#86868B]">
           ({ui.thirteenFStakePriorOwnership.replace('{pct}', formatOwnershipPct(filing.priorOwnershipPct))})
         </span>
       ) : null}
@@ -152,10 +152,10 @@ const OwnershipCell: React.FC<{
         <span
           className={`ml-1 text-xs ${
             filing.ownershipDeltaPct > 0
-              ? 'text-emerald-400'
+              ? 'text-[#0E9F6E]'
               : filing.ownershipDeltaPct < 0
-                ? 'text-red-400'
-                : 'text-gray-500'
+                ? 'text-[#D93025]'
+                : 'text-[#86868B]'
           }`}
         >
           {formatOwnershipDelta(filing.ownershipDeltaPct)}
@@ -167,7 +167,7 @@ const OwnershipCell: React.FC<{
         type="button"
         onClick={onCompareHistory}
         disabled={compareLoading}
-        className="shrink-0 rounded border border-gray-700 px-1.5 py-0.5 text-xs text-gray-300 hover:border-gray-500 hover:text-white disabled:opacity-50"
+        className="shrink-0 rounded border border-slate-900/10 px-1.5 py-0.5 text-xs text-[#3A3A3C] hover:border-gray-500 hover:text-[#1D1D1F] disabled:opacity-50"
       >
         {compareLoading ? ui.thirteenFStakeCompareLoading : ui.thirteenFStakeCompareHistory}
       </button>
@@ -182,12 +182,12 @@ const StakeRow: React.FC<{
   compareLoading: boolean;
   onCompareHistory?: () => void;
 }> = ({ filing, language, ui, compareLoading, onCompareHistory }) => (
-  <tr className="border-b border-gray-800/80 hover:bg-gray-800/30">
-    <td className="px-2 py-2.5 text-sm text-gray-200 whitespace-nowrap">
+  <tr className="border-b border-slate-900/10 hover:bg-[#F5F5F7]">
+    <td className="px-2 py-2.5 text-sm text-[#1D1D1F] whitespace-nowrap">
       {formatFilingDate(filing.filingDate, language)}
     </td>
     <td
-      className="px-2 py-2.5 text-sm text-gray-200 whitespace-nowrap"
+      className="px-2 py-2.5 text-sm text-[#1D1D1F] whitespace-nowrap"
       title={`${filing.filerName} (${filing.filerCik})`}
     >
       <span className="block truncate">{truncateText(filing.filerName, 18)}</span>
@@ -207,7 +207,7 @@ const StakeRow: React.FC<{
         {majorEventLabel(filing.isMajorEvent, ui)}
       </span>
     </td>
-    <td className="px-2 py-2.5 text-sm text-gray-200">
+    <td className="px-2 py-2.5 text-sm text-[#1D1D1F]">
       <OwnershipCell
         filing={filing}
         ui={ui}
@@ -223,7 +223,7 @@ const StakeRow: React.FC<{
         href={filing.documentUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-blue-400 hover:text-blue-300"
+        className="text-[#0066CC] hover:text-[#0066CC]"
       >
         {ui.thirteenFStakeViewFiling}
       </a>
@@ -266,24 +266,24 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
 
   if (watchlist.length === 0) {
     return (
-      <p className="py-12 text-center text-base text-gray-500">{ui.thirteenFStakeEmptyWatchlist}</p>
+      <p className="py-12 text-center text-base text-[#86868B]">{ui.thirteenFStakeEmptyWatchlist}</p>
     );
   }
 
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
+      <section className="rounded-lg border border-slate-900/10 bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-gray-100">{ui.thirteenFStakeTitle}</h2>
-            <p className="mt-2 max-w-3xl text-sm text-gray-400">{ui.thirteenFStakeSubtitle}</p>
+            <h2 className="text-xl font-semibold text-[#1D1D1F]">{ui.thirteenFStakeTitle}</h2>
+            <p className="mt-2 max-w-3xl text-sm text-[#6E6E73]">{ui.thirteenFStakeSubtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void runStakeFeed()}
               disabled={selectedCount === 0 || stakeFeedLoading}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm hover:bg-blue-500 disabled:opacity-50"
+              className="rounded-xl bg-[#0066CC] text-white font-medium px-4 py-2 text-xs hover:bg-[#0052A3] transition-colors disabled:opacity-50"
             >
               {stakeFeedLoading && !stakeFeed ? ui.thirteenFStakeLoading : ui.thirteenFStakeRun}
             </button>
@@ -292,7 +292,7 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
                 type="button"
                 onClick={() => void refreshStakeFeed()}
                 disabled={selectedCount === 0 || stakeFeedLoading}
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-sm text-[#1D1D1F] hover:bg-slate-200/80 disabled:opacity-50"
               >
                 <ArrowPathIcon className={`h-4 w-4 ${stakeFeedLoading ? 'animate-spin' : ''}`} />
                 {ui.thirteenFStakeRefresh}
@@ -303,26 +303,26 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
 
         <div className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-gray-200">{ui.thirteenFStakeSelectInstitutions}</p>
+            <p className="text-sm font-medium text-[#1D1D1F]">{ui.thirteenFStakeSelectInstitutions}</p>
             <div className="flex items-center gap-2 text-xs">
               <button
                 type="button"
                 onClick={selectAllStakeCiks}
-                className="text-blue-400 hover:text-blue-300"
+                className="text-[#0066CC] hover:text-[#0066CC]"
               >
                 {ui.thirteenFStakeSelectAll}
               </button>
-              <span className="text-gray-600">·</span>
+              <span className="text-[#86868B]">·</span>
               <button
                 type="button"
                 onClick={clearStakeCiks}
-                className="text-gray-400 hover:text-gray-200"
+                className="text-[#6E6E73] hover:text-[#1D1D1F]"
               >
                 {ui.thirteenFStakeClearSelection}
               </button>
             </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">{ui.thirteenFStakeSelectHint}</p>
+          <p className="mt-1 text-xs text-[#86868B]">{ui.thirteenFStakeSelectHint}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {institutionOptions.map(inst => {
               const selected = stakeCiks.has(resolveInstitutionCik(inst.cik));
@@ -333,8 +333,8 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
                   onClick={() => toggleStakeCik(inst.cik)}
                   className={`rounded-full border px-3 py-1.5 text-sm ${
                     selected
-                      ? 'border-blue-500 bg-blue-600/20 text-blue-100'
-                      : 'border-gray-700 bg-gray-800 text-gray-300 hover:text-white'
+                      ? 'border-[#0066CC] bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                      : 'border-slate-900/10 bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
                   }`}
                 >
                   {inst.shortName ?? inst.name}
@@ -344,18 +344,18 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 rounded-md border border-gray-800 bg-gray-950/40 px-3 py-3">
-          <label htmlFor="stake-lookback" className="text-sm font-medium text-gray-200">
+        <div className="mt-4 rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-3">
+          <label htmlFor="stake-lookback" className="text-sm font-medium text-[#1D1D1F]">
             {ui.thirteenFStakeLookback}
           </label>
-          <p className="mt-0.5 text-xs text-gray-500">{ui.thirteenFStakeLookbackHint}</p>
+          <p className="mt-0.5 text-xs text-[#86868B]">{ui.thirteenFStakeLookbackHint}</p>
           <select
             id="stake-lookback"
             value={stakeLookbackDays}
             onChange={event =>
               setStakeLookbackDays(Number(event.target.value) as ThirteenFStakeLookbackDays)
             }
-            className="mt-2 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-200"
+            className="mt-2 rounded-md border border-slate-900/10 bg-white px-3 py-2 text-sm text-[#1D1D1F]"
           >
             {STAKE_LOOKBACK_OPTIONS.map(option => (
               <option key={option} value={option}>
@@ -366,7 +366,7 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
         </div>
 
         {stakeFeed ? (
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-[#86868B]">
             {ui.thirteenFStakeMeta
               .replace('{shown}', String(filings.length))
               .replace('{total}', String(stakeFeed.totalCount))
@@ -381,24 +381,24 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
       </section>
 
       {selectedCount === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-500">{ui.thirteenFStakeEmptySelection}</p>
+        <p className="py-10 text-center text-sm text-[#86868B]">{ui.thirteenFStakeEmptySelection}</p>
       ) : stakeFeedLoading && !stakeFeed ? (
-        <p className="py-10 text-center text-sm text-gray-400">{ui.thirteenFStakeLoading}</p>
+        <p className="py-10 text-center text-sm text-[#6E6E73]">{ui.thirteenFStakeLoading}</p>
       ) : filings.length === 0 ? (
         <div className="py-12 text-center">
           {stakeFeedError ? (
-            <p className="text-base text-red-400">{stakeFeedError}</p>
+            <p className="text-base text-[#D93025]">{stakeFeedError}</p>
           ) : stakeFeed ? (
             <>
-              <p className="text-base text-gray-500">{ui.thirteenFStakeEmpty}</p>
-              <p className="mt-2 text-sm text-gray-600">{ui.thirteenFStakeEmptyHint}</p>
+              <p className="text-base text-[#86868B]">{ui.thirteenFStakeEmpty}</p>
+              <p className="mt-2 text-sm text-[#86868B]">{ui.thirteenFStakeEmptyHint}</p>
             </>
           ) : (
-            <p className="text-sm text-gray-500">{ui.thirteenFStakeSelectHint}</p>
+            <p className="text-sm text-[#86868B]">{ui.thirteenFStakeSelectHint}</p>
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-800">
+        <div className="overflow-x-auto rounded-lg border border-slate-900/10">
           <table className="w-full min-w-[860px] table-fixed">
             <colgroup>
               <col className="w-[92px]" />
@@ -410,7 +410,7 @@ export const ImportantTrackingPanel: React.FC<ImportantTrackingPanelProps> = ({
               <col className="w-[72px]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-gray-800 bg-gray-900/80 text-left text-xs uppercase tracking-wide text-gray-500">
+              <tr className="border-b border-slate-900/10 bg-white text-left text-xs uppercase tracking-wide text-[#86868B]">
                 <th className="px-2 py-2.5 font-medium">{ui.thirteenFStakeColDate}</th>
                 <th className="px-2 py-2.5 font-medium">{ui.thirteenFStakeColInstitution}</th>
                 <th className="px-2 py-2.5 font-medium">{ui.thirteenFStakeColForm}</th>

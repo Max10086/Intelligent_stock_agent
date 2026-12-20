@@ -13,6 +13,102 @@ const nasdaqInfoBoundsCache = new Map<
 >();
 const NASDAQ_INFO_CACHE_TTL_MS = 60 * 60 * 1000;
 
+const tencentUsSymbolCache = new Map<string, { symbol: string | null; cachedAt: number }>();
+const TENCENT_SYMBOL_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const resolveTencentUsSymbol = async (ticker: string): Promise<string | null> => {
+  const norm = normalizeTicker(ticker);
+  const cached = tencentUsSymbolCache.get(norm);
+  if (cached && Date.now() - cached.cachedAt < TENCENT_SYMBOL_CACHE_TTL_MS) {
+    return cached.symbol;
+  }
+
+  let symbol: string | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`https://qt.gtimg.cn/q=us${encodeURIComponent(norm)}`, {
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      const text = await res.text();
+      const match = text.match(/"([^"]+)"/);
+      const parts = match ? match[1].split('~') : [];
+      const candidate = (parts[2] ?? '').trim();
+      if (candidate && candidate.includes('.')) {
+        symbol = candidate;
+      }
+    }
+  } catch {
+    symbol = null;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (symbol) {
+    tencentUsSymbolCache.set(norm, { symbol, cachedAt: Date.now() });
+  }
+  return symbol;
+};
+
+const fetchTencentHistoricalRows = async (
+  ticker: string,
+  fromDate: string,
+  toDate: string
+): Promise<Array<{ date: Date; close: number }>> => {
+  const norm = normalizeTicker(ticker);
+  const resolvedSymbol = await resolveTencentUsSymbol(norm);
+  const candidates = resolvedSymbol
+    ? [`us${resolvedSymbol}`]
+    : [`us${norm}.OQ`, `us${norm}.N`, `us${norm}.A`];
+
+  for (const code of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const url = `https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param=${encodeURIComponent(
+        code
+      )},day,${fromDate},${toDate},320,qfq`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        data?: Record<string, { qfqday?: unknown[]; day?: unknown[] }>;
+      };
+      const block = json?.data?.[code];
+      const rawRows = Array.isArray(block?.qfqday)
+        ? block.qfqday
+        : Array.isArray(block?.day)
+          ? block.day
+          : [];
+      if (rawRows.length === 0) continue;
+
+      const parsed = rawRows
+        .map(item => {
+          if (!Array.isArray(item) || item.length < 3) return null;
+          const dateStr = String(item[0] ?? '').trim();
+          const close = Number.parseFloat(String(item[2] ?? ''));
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !Number.isFinite(close) || close <= 0) {
+            return null;
+          }
+          const date = new Date(`${dateStr}T00:00:00Z`);
+          if (Number.isNaN(date.getTime())) return null;
+          return { date, close };
+        })
+        .filter((row): row is { date: Date; close: number } => row != null)
+        .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+      if (parsed.length > 0) {
+        return parsed;
+      }
+    } catch {
+      // Try next exchange suffix
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return [];
+};
+
 const NASDAQ_HEADERS = {
   'User-Agent': 'Mozilla/5.0',
   Accept: 'application/json, text/plain, */*',
@@ -215,6 +311,7 @@ const fetchNasdaqHistoricalClosesForTicker = async (
   rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 14);
 
   let rows: Array<{ date: Date; close: number }> = [];
+  let fromTencent = false;
   try {
     rows = await fetchNasdaqHistoricalRows(
       normalizedTicker,
@@ -225,9 +322,27 @@ const fetchNasdaqHistoricalClosesForTicker = async (
     rows = [];
   }
 
+  if (rows.length === 0) {
+    try {
+      rows = await fetchTencentHistoricalRows(
+        normalizedTicker,
+        isoDateFmt(rangeStart),
+        isoDateFmt(rangeEnd)
+      );
+      if (rows.length > 0) fromTencent = true;
+    } catch {
+      rows = [];
+    }
+  }
+
   return dateRequests.map(request => ({
     ...request,
-    close: resolveNasdaqHistoricalClose(rows, request.anchorDateIso, request.mode, bounds),
+    close: resolveNasdaqHistoricalClose(
+      rows,
+      request.anchorDateIso,
+      request.mode,
+      fromTencent ? null : bounds
+    ),
   }));
 };
 

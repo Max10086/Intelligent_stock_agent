@@ -33,7 +33,7 @@ const SortHeader: React.FC<{
   <button
     type="button"
     onClick={() => onClick(field)}
-    className="inline-flex items-center gap-1 whitespace-nowrap hover:text-white"
+    className="inline-flex items-center gap-1 whitespace-nowrap hover:text-[#1D1D1F]"
   >
     {label}
     {activeField === field ? <span className="text-xs">{dir === 'asc' ? '↑' : '↓'}</span> : null}
@@ -68,14 +68,14 @@ export const PositionChangesTable: React.FC<PositionChangesTableProps> = ({
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-gray-500 py-8 text-center">{ui.thirteenFChangesEmpty}</p>
+      <p className="text-sm text-[#86868B] py-8 text-center">{ui.thirteenFChangesEmpty}</p>
     );
   }
 
   return (
-    <div className="max-h-[min(60vh,28rem)] overflow-auto rounded-md border border-gray-800">
+    <div className="max-h-[min(60vh,28rem)] overflow-auto rounded-md border border-slate-900/10">
       <table className="min-w-[900px] w-full text-left text-sm">
-        <thead className="sticky top-0 z-10 bg-gray-950/95 text-xs uppercase tracking-wide text-gray-500 border-b border-gray-800 backdrop-blur">
+        <thead className="sticky top-0 z-10 bg-[#F5F5F7] text-xs uppercase tracking-wide text-[#86868B] border-b border-slate-900/10 backdrop-blur">
           <tr>
             <th className="px-3 py-2.5 whitespace-nowrap">
               <SortHeader
@@ -140,8 +140,8 @@ export const PositionChangesTable: React.FC<PositionChangesTableProps> = ({
             return (
               <tr
                 key={change.id}
-                className={`border-b border-gray-800/80 cursor-pointer transition-colors ${
-                  highlighted ? 'bg-blue-950/40' : 'hover:bg-gray-900/60'
+                className={`border-b border-slate-900/10 cursor-pointer transition-colors ${
+                  highlighted ? 'bg-[#EBF3FF]' : 'hover:bg-white'
                 }`}
                 onClick={() => onSelectTicker?.(change.ticker)}
               >
@@ -154,10 +154,10 @@ export const PositionChangesTable: React.FC<PositionChangesTableProps> = ({
                     {categoryLabel(change.category, language)}
                   </span>
                 </td>
-                <td className="px-3 py-2 font-medium text-gray-100 whitespace-nowrap">
+                <td className="px-3 py-2 font-medium text-[#1D1D1F] whitespace-nowrap">
                   {change.ticker}
                 </td>
-                <td className="px-3 py-2 text-gray-300 max-w-[14rem] truncate">{change.name}</td>
+                <td className="px-3 py-2 text-[#3A3A3C] max-w-[14rem] truncate">{change.name}</td>
                 <td className={`px-3 py-2 whitespace-nowrap ${deltaTextClass(change.sharesDelta)}`}>
                   {formatSharesDelta(change.sharesDelta)}
                 </td>
@@ -168,12 +168,12 @@ export const PositionChangesTable: React.FC<PositionChangesTableProps> = ({
                 </td>
                 <td
                   className={`px-3 py-2 whitespace-nowrap ${
-                    change.weightDeltaPct != null ? deltaTextClass(change.weightDeltaPct) : 'text-gray-500'
+                    change.weightDeltaPct != null ? deltaTextClass(change.weightDeltaPct) : 'text-[#86868B]'
                   }`}
                 >
                   {change.weightDeltaPct != null ? formatPct(change.weightDeltaPct) : '—'}
                 </td>
-                <td className="px-3 py-2 text-gray-500 whitespace-nowrap">{change.sector}</td>
+                <td className="px-3 py-2 text-[#86868B] whitespace-nowrap">{change.sector}</td>
               </tr>
             );
           })}

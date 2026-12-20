@@ -40,6 +40,39 @@ import {
   getUserThirteenFTrackerState,
   saveUserThirteenFTrackerState,
 } from '../services/thirteenFUserStateService.js';
+import {
+  extractBuysCandidatesForCiks,
+  getInstitutionProfile,
+  getLastFeaturedScanSummary,
+  getSmartMoneySignals,
+  getTickerInstitutionalLookup,
+  saveFeaturedScanSummary,
+  scanFeaturedBuysAsymmetry,
+} from '../services/thirteenFSignalService.js';
+import { getConvictionFunnel } from '../services/convictionFunnelService.js';
+import {
+  createCustomReadingSource,
+  deleteCustomReadingSource,
+  deleteReadingInsight,
+  ingestCustomCommentary,
+  listReadingInsights,
+  patrolOpenSources,
+} from '../services/readingInsightsService.js';
+import {
+  assessTickerQuantAsymmetry,
+  assessTickersQuantAsymmetryBatch,
+} from '../services/quantAsymmetryService.js';
+import {
+  deleteTickerLookupSnapshot,
+  getTickerSnapshotHistory,
+  listSavedTickerSnapshotSummaries,
+  saveTickerLookupSnapshot,
+} from '../services/tickerLookupSnapshotService.js';
+import { patrolMediaChannels } from '../services/mediaInsightsService.js';
+import type {
+  CreateReadingSourceRequest,
+  IngestCommentaryRequest,
+} from '../../types/convictionFunnel.js';
 import type { ThirteenFUserTrackerState } from '../../types/thirteenF.js';
 
 const router = express.Router();
@@ -417,6 +450,381 @@ router.post('/stake-feed/item4', async (req, res) => {
     res.status(500).json({
       ok: false,
       error: error instanceof Error ? error.message : 'Failed to enrich Item 4 summary',
+    });
+  }
+});
+
+router.post('/signals', async (req, res) => {
+  try {
+    const ciks = Array.isArray(req.body?.ciks) ? req.body.ciks.map(String) : [];
+    if (ciks.length === 0) {
+      return res.status(400).json({ ok: false, error: 'ciks is required' });
+    }
+    const quarter = parseQuarter(req.body?.quarter);
+    const forceRefresh = parseRefresh(req.body?.refresh);
+    const data = await getSmartMoneySignals({ ciks, quarter, forceRefresh });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] signals failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to build smart money signals',
+    });
+  }
+});
+
+router.get('/institutions/:cik/profile', async (req, res) => {
+  try {
+    const quarter = parseQuarter(req.query.quarter);
+    const data = await getInstitutionProfile(req.params.cik, quarter);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] institution profile failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to load institution profile',
+    });
+  }
+});
+
+router.get('/tickers/snapshots', (_req, res) => {
+  try {
+    const items = listSavedTickerSnapshotSummaries();
+    res.json({ ok: true, data: { items } });
+  } catch (error) {
+    console.error('[13f] list ticker snapshots failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to list snapshots',
+    });
+  }
+});
+
+router.get('/tickers/snapshots/:ticker', (req, res) => {
+  try {
+    const ticker = String(req.params.ticker || '').trim();
+    const date = typeof req.query.date === 'string' ? req.query.date.trim() : undefined;
+    if (!ticker) {
+      return res.status(400).json({ ok: false, error: 'ticker is required' });
+    }
+    const data = getTickerSnapshotHistory(ticker, date);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] get ticker snapshot failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to load snapshot',
+    });
+  }
+});
+
+router.post('/tickers/snapshots', (req, res) => {
+  try {
+    const ticker = String(req.body?.ticker || '').trim();
+    const lookup = req.body?.lookup;
+    const asymmetry = req.body?.asymmetry ?? null;
+    if (!ticker || !lookup) {
+      return res.status(400).json({ ok: false, error: 'ticker and lookup are required' });
+    }
+    const saved = saveTickerLookupSnapshot({ ticker, lookup, asymmetry });
+    res.json({ ok: true, data: saved });
+  } catch (error) {
+    console.error('[13f] save ticker snapshot failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to save snapshot',
+    });
+  }
+});
+
+router.delete('/tickers/snapshots/:ticker/:date', (req, res) => {
+  try {
+    const ticker = String(req.params.ticker || '').trim();
+    const date = String(req.params.date || '').trim();
+    const deleted = deleteTickerLookupSnapshot(ticker, date);
+    if (!deleted) {
+      return res.status(404).json({ ok: false, error: 'Snapshot not found' });
+    }
+    res.json({ ok: true, data: { ticker, snapshotDate: date, deleted: true } });
+  } catch (error) {
+    console.error('[13f] delete ticker snapshot failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to delete snapshot',
+    });
+  }
+});
+
+router.get('/tickers/scan-featured', async (_req, res) => {
+  try {
+    const data = await getLastFeaturedScanSummary();
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] load last featured scan failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to load featured scan',
+    });
+  }
+});
+
+router.post('/tickers/buys-candidates', async (req, res) => {
+  try {
+    const ciks = Array.isArray(req.body?.ciks)
+      ? req.body.ciks.map(String).filter(Boolean)
+      : [];
+    if (ciks.length === 0) {
+      return res.status(400).json({ ok: false, error: 'ciks is required' });
+    }
+    const quarter = parseQuarter(req.body?.quarter);
+    const data = await extractBuysCandidatesForCiks({ ciks, quarter });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] extract buys candidates failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to extract NEW/ADD candidates',
+    });
+  }
+});
+
+router.post('/tickers/scan-featured/save', async (req, res) => {
+  try {
+    const summary = req.body?.summary;
+    const scope = req.body?.scope === 'featured' ? 'featured' : 'all';
+    if (!summary || !summary.groups || !summary.counts) {
+      return res.status(400).json({ ok: false, error: 'valid summary is required' });
+    }
+    const saved = await saveFeaturedScanSummary(summary, scope);
+    res.json({ ok: true, data: saved });
+  } catch (error) {
+    console.error('[13f] save featured scan summary failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to save scan summary',
+    });
+  }
+});
+
+router.post('/tickers/scan-featured', async (req, res) => {
+  try {
+    const featuredCiks = Array.isArray(req.body?.featuredCiks)
+      ? req.body.featuredCiks.map(String).filter(Boolean)
+      : [];
+    if (featuredCiks.length === 0) {
+      return res.status(400).json({ ok: false, error: 'featuredCiks is required' });
+    }
+    const quarter = parseQuarter(req.body?.quarter);
+    const maxTickers = Number.isFinite(Number(req.body?.maxTickers))
+      ? Number(req.body.maxTickers)
+      : undefined;
+    const data = await scanFeaturedBuysAsymmetry({ featuredCiks, quarter, maxTickers });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] scan featured buys failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to scan featured institutions',
+    });
+  }
+});
+
+router.post('/tickers/lookup', async (req, res) => {
+  try {
+    const ticker = String(req.body?.ticker ?? '').trim();
+    const ciks = Array.isArray(req.body?.ciks) ? req.body.ciks.map(String) : [];
+    if (!ticker) {
+      return res.status(400).json({ ok: false, error: 'ticker is required' });
+    }
+    if (ciks.length === 0) {
+      return res.status(400).json({ ok: false, error: 'ciks is required' });
+    }
+    const quarter = parseQuarter(req.body?.quarter);
+    const data = await getTickerInstitutionalLookup({ ticker, ciks, quarter });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] ticker lookup failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to lookup ticker holders',
+    });
+  }
+});
+
+router.post('/funnel', async (req, res) => {
+  try {
+    const ciks = Array.isArray(req.body?.ciks) ? req.body.ciks.map(String) : [];
+    if (ciks.length === 0) {
+      return res.status(400).json({ ok: false, error: 'ciks is required' });
+    }
+    const quarter = parseQuarter(req.body?.quarter);
+    const forceRefresh = parseRefresh(req.body?.refresh);
+    const data = await getConvictionFunnel({
+      ciks,
+      quarter,
+      forceRefresh,
+      userId: req.user?.id,
+    });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] conviction funnel failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to build conviction funnel',
+    });
+  }
+});
+
+router.get('/insights', (_req, res) => {
+  try {
+    const data = listReadingInsights();
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] list insights failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to list reading insights',
+    });
+  }
+});
+
+router.post('/insights/ingest', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as IngestCommentaryRequest;
+    const data = await ingestCustomCommentary(body);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] ingest commentary failed:', error);
+    res.status(400).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to ingest commentary',
+    });
+  }
+});
+
+router.post('/insights/patrol', async (req, res) => {
+  try {
+    const sourceIds = Array.isArray(req.body?.sourceIds)
+      ? req.body.sourceIds.map(String)
+      : undefined;
+    const maxItemsPerSource = Number.isFinite(Number(req.body?.maxItemsPerSource))
+      ? Math.max(1, Math.min(8, Number(req.body.maxItemsPerSource)))
+      : undefined;
+    const data = await patrolOpenSources(sourceIds, maxItemsPerSource);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] patrol sources failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to patrol reading sources',
+    });
+  }
+});
+
+router.post('/insights/patrol-media', async (req, res) => {
+  try {
+    const channelIds = Array.isArray(req.body?.channelIds)
+      ? req.body.channelIds.map(String)
+      : undefined;
+    const data = await patrolMediaChannels(channelIds);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] patrol media failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to patrol media channels',
+    });
+  }
+});
+
+router.post('/insights/sources', (req, res) => {
+  try {
+    const body = (req.body ?? {}) as CreateReadingSourceRequest;
+    const data = createCustomReadingSource(body);
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] create custom source failed:', error);
+    res.status(400).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to create reading source',
+    });
+  }
+});
+
+router.delete('/insights/sources/:id', (req, res) => {
+  try {
+    const deleted = deleteCustomReadingSource(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ ok: false, error: 'Custom reading source not found' });
+    }
+    res.json({ ok: true, data: { id: req.params.id, deleted: true } });
+  } catch (error) {
+    console.error('[13f] delete custom source failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to delete reading source',
+    });
+  }
+});
+
+router.get('/asymmetry/:ticker', async (req, res) => {
+  try {
+    const ticker = String(req.params.ticker || '').trim();
+    if (!ticker) {
+      return res.status(400).json({ ok: false, error: 'ticker is required' });
+    }
+    const forceRefresh = parseRefresh(req.query.refresh);
+    const lossBudgetRaw = Number(req.query.lossBudgetPct);
+    const lossBudgetPct =
+      Number.isFinite(lossBudgetRaw) && lossBudgetRaw > 0 ? lossBudgetRaw : undefined;
+    const data = await assessTickerQuantAsymmetry(ticker, { forceRefresh, lossBudgetPct });
+    res.json({ ok: true, data });
+  } catch (error) {
+    console.error('[13f] quant asymmetry lookup failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to assess asymmetry',
+    });
+  }
+});
+
+router.post('/asymmetry/batch', async (req, res) => {
+  try {
+    const tickers = Array.isArray(req.body?.tickers)
+      ? req.body.tickers.map(String).filter(Boolean).slice(0, 30)
+      : [];
+    if (tickers.length === 0) {
+      return res.json({ ok: true, data: { items: {} } });
+    }
+    const lossBudgetRaw = Number(req.body?.lossBudgetPct);
+    const lossBudgetPct =
+      Number.isFinite(lossBudgetRaw) && lossBudgetRaw > 0 ? lossBudgetRaw : undefined;
+    const map = await assessTickersQuantAsymmetryBatch(tickers, {
+      concurrency: 5,
+      lossBudgetPct,
+    });
+    res.json({ ok: true, data: { items: Object.fromEntries(map.entries()) } });
+  } catch (error) {
+    console.error('[13f] quant asymmetry batch failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to assess batch asymmetry',
+    });
+  }
+});
+
+router.delete('/insights/:id', (req, res) => {
+  try {
+    const deleted = deleteReadingInsight(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ ok: false, error: 'Insight not found' });
+    }
+    res.json({ ok: true, data: { id: req.params.id, deleted: true } });
+  } catch (error) {
+    console.error('[13f] delete insight failed:', error);
+    res.status(500).json({
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to delete insight',
     });
   }
 });

@@ -25,7 +25,7 @@ interface BatchQueuePageProps {
 }
 
 const cardShellClass =
-  'rounded-2xl border border-gray-600/80 bg-gray-800/60 shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
+  'rounded-2xl border border-slate-900/15 bg-[#F5F5F7] shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
 
 const StatCard: React.FC<{
   label: string;
@@ -34,15 +34,15 @@ const StatCard: React.FC<{
 }> = ({ label, value, tone }) => {
   const toneClass = {
     yellow: 'border-yellow-500/30 bg-yellow-950/20 text-yellow-300',
-    blue: 'border-blue-500/30 bg-blue-950/20 text-blue-300',
-    green: 'border-green-500/30 bg-green-950/20 text-green-300',
-    red: 'border-red-500/30 bg-red-950/20 text-red-300',
+    blue: 'border-blue-500/30 bg-[#EBF3FF] text-[#0066CC]',
+    green: 'border-green-500/30 bg-[#E8F7F0] text-[#0E9F6E]',
+    red: 'border-red-500/30 bg-[#FDECEB] text-[#D93025]',
   }[tone];
 
   return (
     <div className={`rounded-xl border px-4 py-3 text-center ${toneClass}`}>
       <div className="text-2xl font-bold tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-gray-400">{label}</div>
+      <div className="mt-1 text-xs text-[#6E6E73]">{label}</div>
     </div>
   );
 };
@@ -136,11 +136,11 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return 'bg-green-500/20 text-green-400 border-green-500/50';
+        return 'bg-green-500/20 text-[#0E9F6E] border-green-500/50';
       case 'PROCESSING':
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/50';
+        return 'bg-blue-500/20 text-[#0066CC] border-blue-500/50';
       case 'FAILED':
-        return 'bg-red-500/20 text-red-400 border-red-500/50';
+        return 'bg-red-500/20 text-[#D93025] border-red-500/50';
       case 'PENDING':
       default:
         return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/50';
@@ -216,25 +216,25 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
     if (text.includes('strong buy') || text.includes('conviction buy') || text.includes('强烈买入')) {
       return {
         label: uiText.batchConclusionStrongBuy,
-        className: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
+        className: 'bg-emerald-500/20 text-[#0E9F6E] border-emerald-500/50',
       };
     }
     if (text.includes('buy') || text.includes('增持') || text.includes('买入') || text.includes('推荐')) {
       return {
         label: uiText.batchConclusionBuy,
-        className: 'bg-green-500/20 text-green-300 border-green-500/50',
+        className: 'bg-green-500/20 text-[#0E9F6E] border-green-500/50',
       };
     }
     if (text.includes('strong sell') || text.includes('reduce') || text.includes('强烈卖出')) {
       return {
         label: uiText.batchConclusionStrongSell,
-        className: 'bg-red-600/20 text-red-300 border-red-600/50',
+        className: 'bg-red-600/20 text-[#D93025] border-red-600/50',
       };
     }
     if (text.includes('sell') || text.includes('减持') || text.includes('卖出')) {
       return {
         label: uiText.batchConclusionSell,
-        className: 'bg-red-500/20 text-red-300 border-red-500/50',
+        className: 'bg-red-500/20 text-[#D93025] border-red-500/50',
       };
     }
     if (text.includes('hold') || text.includes('neutral') || text.includes('中性') || text.includes('持有')) {
@@ -316,23 +316,23 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
   return (
     <section className="w-full max-w-6xl mx-auto px-2 sm:px-4 py-8 sm:py-10 fade-in">
       <BrandMark language={language} variant="hero" />
-      <p className="mt-6 sm:mt-8 text-center text-base sm:text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed">
+      <p className="mt-6 sm:mt-8 text-center text-base sm:text-lg text-[#6E6E73] max-w-2xl mx-auto leading-relaxed">
         {uiText.batchSubtitle}
       </p>
 
       <div className={`${cardShellClass} p-4 sm:p-6 mb-6 mt-8 sm:mt-10`}>
-        <h2 className="text-sm font-semibold text-gray-300 mb-4">{uiText.batchAddTickersTitle}</h2>
+        <h2 className="text-sm font-semibold text-[#3A3A3C] mb-4">{uiText.batchAddTickersTitle}</h2>
         <form onSubmit={handleSubmit}>
-          <div className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-2 sm:rounded-xl sm:border sm:border-gray-600/60 sm:bg-gray-900/40 sm:p-2">
+          <div className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-2 sm:rounded-xl sm:border sm:border-slate-900/15 sm:bg-white sm:p-2">
             <div className="relative flex-1 min-w-0">
               <div className="absolute top-4 left-4 pointer-events-none">
-                <QueueListIcon className="h-5 w-5 text-gray-400" />
+                <QueueListIcon className="h-5 w-5 text-[#6E6E73]" />
               </div>
               <textarea
                 value={tickersInput}
                 onChange={e => setTickersInput(e.target.value)}
                 placeholder={uiText.batchTickersPlaceholder}
-                className="w-full min-h-[7.5rem] sm:min-h-[5.5rem] pl-11 pr-4 py-3.5 text-base bg-gray-800 border border-gray-600 rounded-xl sm:rounded-lg sm:border-0 sm:bg-transparent text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:focus:ring-1 resize-y"
+                className="w-full min-h-[7.5rem] sm:min-h-[5.5rem] pl-11 pr-4 py-3.5 text-base bg-[#F5F5F7] border border-slate-900/15 rounded-xl sm:rounded-lg sm:border-0 sm:bg-transparent text-[#1D1D1F] placeholder-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#0066CC] focus:border-[#0066CC] sm:focus:ring-1 resize-y"
                 disabled={isSubmitting}
               />
             </div>
@@ -349,19 +349,19 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
             />
           </div>
 
-          {error && <div className="mt-3 text-sm text-red-400">{error}</div>}
-          {queueFetchError && <div className="mt-3 text-sm text-amber-400">{queueFetchError}</div>}
+          {error && <div className="mt-3 text-sm text-[#D93025]">{error}</div>}
+          {queueFetchError && <div className="mt-3 text-sm text-[#B45309]">{queueFetchError}</div>}
         </form>
       </div>
 
       <div className={`${cardShellClass} p-4 sm:p-6`}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-gray-100">{uiText.batchDashboardTitle}</h2>
+            <h2 className="text-lg font-semibold text-[#1D1D1F]">{uiText.batchDashboardTitle}</h2>
             <button
               type="button"
               onClick={() => void onRefreshQueue()}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-gray-600 bg-gray-900/50 hover:bg-gray-700/60 text-gray-300 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-slate-900/15 bg-white hover:bg-slate-200/80 text-[#3A3A3C] transition-colors"
               title={uiText.batchRefresh}
             >
               <ArrowPathIcon className="h-3.5 w-3.5" />
@@ -372,7 +372,7 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                 type="button"
                 onClick={() => void handleRetryAll()}
                 disabled={retryingAll || Boolean(retryingJobId)}
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-950/30 hover:bg-amber-900/40 text-amber-200 transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-amber-500/40 bg-[#FEF4E6] hover:bg-[#FEF4E6] text-[#B45309] transition-colors disabled:opacity-60"
               >
                 {retryingAll ? uiText.batchRetrying : uiText.batchRetryAll.replace('{count}', String(failedJobs.length))}
               </button>
@@ -388,32 +388,32 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
         </div>
 
         {queueStatus && queueStatus.jobs.length > 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-gray-700/80">
+          <div className="overflow-x-auto rounded-xl border border-slate-900/10">
             <table className="w-full min-w-[860px]">
               <thead>
-                <tr className="border-b border-gray-700 bg-gray-900/40">
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-slate-900/10 bg-white">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColTicker}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColCompany}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColPrice}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.catalogColCumulativeReturn}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColConclusion}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchCreated}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColStatus}
                   </th>
-                  <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-[#6E6E73] uppercase tracking-wide">
                     {uiText.batchColActions}
                   </th>
                 </tr>
@@ -425,15 +425,15 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                   return (
                     <tr
                       key={job.id}
-                      className="border-b border-gray-700/50 hover:bg-gray-700/20 transition-colors"
+                      className="border-b border-slate-900/10 hover:bg-slate-200/80 transition-colors"
                     >
-                      <td className="py-3 px-3 font-semibold text-blue-400 truncate max-w-[7rem]" title={job.ticker}>
+                      <td className="py-3 px-3 font-semibold text-[#0066CC] truncate max-w-[7rem]" title={job.ticker}>
                         {job.ticker}
                       </td>
-                      <td className="py-3 px-3 text-gray-200 text-sm truncate max-w-[10rem]" title={job.companyName || ''}>
+                      <td className="py-3 px-3 text-[#1D1D1F] text-sm truncate max-w-[10rem]" title={job.companyName || ''}>
                         {job.companyName || '-'}
                       </td>
-                      <td className="py-3 px-3 text-gray-200 text-sm whitespace-nowrap" title={formatPrice(job)}>
+                      <td className="py-3 px-3 text-[#1D1D1F] text-sm whitespace-nowrap" title={formatPrice(job)}>
                         {formatPrice(job)}
                       </td>
                       <td className="py-3 px-3 text-sm whitespace-nowrap">
@@ -442,7 +442,7 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                           loadingLabel={uiText.catalogReturnLoading}
                         />
                       </td>
-                      <td className="py-3 px-3 text-gray-300 text-sm min-w-[8rem]" title={job.overallConclusion || ''}>
+                      <td className="py-3 px-3 text-[#3A3A3C] text-sm min-w-[8rem]" title={job.overallConclusion || ''}>
                         {job.overallConclusion ? (
                           <div className="space-y-1">
                             {conclusionTag && (
@@ -452,14 +452,14 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                                 {conclusionTag.label}
                               </span>
                             )}
-                            <div className="text-gray-400 text-xs line-clamp-2">{job.overallConclusion}</div>
+                            <div className="text-[#6E6E73] text-xs line-clamp-2">{job.overallConclusion}</div>
                           </div>
                         ) : (
                           '-'
                         )}
                       </td>
                       <td
-                        className="py-3 px-3 text-gray-400 text-sm whitespace-nowrap"
+                        className="py-3 px-3 text-[#6E6E73] text-sm whitespace-nowrap"
                         title={formatDateTime(job.createdAt)}
                       >
                         {formatDateTime(job.createdAt)}
@@ -473,20 +473,20 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                               {getStatusText(job.status)}
                             </span>
                             {job.status === 'PROCESSING' && job.progress !== undefined && (
-                              <span className="text-xs text-gray-400 tabular-nums">{job.progress}%</span>
+                              <span className="text-xs text-[#6E6E73] tabular-nums">{job.progress}%</span>
                             )}
                           </div>
 
                           {job.status === 'PROCESSING' && (
                             <>
-                              <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                              <div className="w-full bg-slate-200/80 rounded-full h-2 overflow-hidden">
                                 <div
                                   className="h-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-500 ease-out"
                                   style={{ width: `${job.progress || 0}%` }}
                                 />
                               </div>
                               {job.currentStep && (
-                                <div className="text-xs text-gray-300 line-clamp-2" title={job.currentStep}>
+                                <div className="text-xs text-[#3A3A3C] line-clamp-2" title={job.currentStep}>
                                   <span className="inline-block w-1.5 h-1.5 bg-blue-400 rounded-full mr-2 animate-pulse align-middle" />
                                   {job.currentStep}
                                 </div>
@@ -495,7 +495,7 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                           )}
 
                           {isJobRetryable(job) && job.error && (
-                            <div className="text-xs text-red-300/90 line-clamp-2" title={job.error}>
+                            <div className="text-xs text-[#D93025]/90 line-clamp-2" title={job.error}>
                               {job.error}
                             </div>
                           )}
@@ -506,7 +506,7 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                           <button
                             onClick={() => void handleLoadReport(job)}
                             disabled={loadingReportId === job.id}
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 disabled:cursor-wait rounded-lg text-xs font-semibold text-white transition-colors"
+                            className="px-3 py-1.5 bg-[#0066CC] hover:bg-[#0052A3] disabled:bg-gray-600 disabled:cursor-wait rounded-lg text-xs font-semibold text-white transition-colors"
                           >
                             {loadingReportId === job.id ? uiText.batchLoadingReport : uiText.batchViewReport}
                           </button>
@@ -524,7 +524,7 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
                                 : uiText.batchRetry}
                           </button>
                         ) : (
-                          <span className="text-gray-500 text-sm">-</span>
+                          <span className="text-[#86868B] text-sm">-</span>
                         )}
                       </td>
                     </tr>
@@ -534,13 +534,13 @@ export const BatchQueuePage: React.FC<BatchQueuePageProps> = ({
             </table>
           </div>
         ) : (
-          <div className="text-center py-14 px-4 rounded-xl border border-dashed border-gray-700 bg-gray-900/20">
-            <QueueListIcon className="h-10 w-10 text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-400 text-sm max-w-md mx-auto">{uiText.batchEmptyState}</p>
+          <div className="text-center py-14 px-4 rounded-xl border border-dashed border-slate-900/10 bg-white">
+            <QueueListIcon className="h-10 w-10 text-[#86868B] mx-auto mb-3" />
+            <p className="text-[#6E6E73] text-sm max-w-md mx-auto">{uiText.batchEmptyState}</p>
           </div>
         )}
 
-        <p className="mt-5 text-center text-xs text-gray-500">{uiText.batchAutoRefreshHint}</p>
+        <p className="mt-5 text-center text-xs text-[#86868B]">{uiText.batchAutoRefreshHint}</p>
       </div>
     </section>
   );

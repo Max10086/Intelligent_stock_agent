@@ -4,14 +4,14 @@ import type { ThirteenFDistributionSlice } from '../../../types/thirteenF.ts';
 import { formatUsdCompact } from '../../../utils/thirteenFFormat.ts';
 
 const CHART_COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#06b6d4',
-  '#ec4899',
-  '#84cc16',
+  '#0066CC',
+  '#0E9F6E',
+  '#5E9CE6',
+  '#6366F1',
+  '#B45309',
+  '#0891B2',
+  '#64748B',
+  '#94A3B8',
 ];
 
 interface SectorDonutChartProps {
@@ -49,16 +49,16 @@ export const SectorDonutChart: React.FC<SectorDonutChartProps> = ({ slices, titl
           center: ['50%', '50%'],
           avoidLabelOverlap: true,
           itemStyle: {
-            borderRadius: 4,
-            borderColor: '#111827',
+            borderRadius: 6,
+            borderColor: '#FFFFFF',
             borderWidth: 2,
           },
           label: {
             show: true,
-            color: '#e5e7eb',
-            fontSize: 13,
+            color: '#1D1D1F',
+            fontSize: 12,
             fontWeight: 500,
-            lineHeight: 18,
+            lineHeight: 17,
             formatter: (params: { name: string; percent: number }) =>
               `${params.name}\n${params.percent.toFixed(1)}%`,
           },
@@ -67,7 +67,7 @@ export const SectorDonutChart: React.FC<SectorDonutChartProps> = ({ slices, titl
             length: 14,
             length2: 10,
             smooth: true,
-            lineStyle: { color: '#6b7280', width: 1.5 },
+            lineStyle: { color: '#94A3B8', width: 1.2 },
           },
           data,
         },

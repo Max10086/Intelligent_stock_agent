@@ -10,7 +10,9 @@ import {
 import { QuarterSelector } from './QuarterSelector.tsx';
 import { PositionChangesPanel } from './PositionChangesPanel.tsx';
 import { HoldingsTable } from './HoldingsTable.tsx';
+import { InstitutionProfileInsights } from './InstitutionProfileInsights.tsx';
 import { ArrowPathIcon } from '../icons.tsx';
+import type { InstitutionalResearchContext } from '../../types/thirteenF.ts';
 
 const SectorDonutChart = React.lazy(() =>
   import('./charts/SectorDonutChart.tsx').then(module => ({ default: module.SectorDonutChart }))
@@ -22,6 +24,8 @@ const StockTreemapChart = React.lazy(() =>
 interface InstitutionDetailPanelProps {
   language: Language;
   tracker: ThirteenFTrackerState;
+  onLookupTicker?: (ticker: string) => void;
+  onLaunchAiResearch?: (context: InstitutionalResearchContext) => void;
 }
 
 const InfoTooltipIcon: React.FC<{
@@ -69,6 +73,8 @@ const InfoTooltipIcon: React.FC<{
 export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
   language,
   tracker,
+  onLookupTicker,
+  onLaunchAiResearch,
 }) => {
   const ui = getUIText(language);
   const [chartMode, setChartMode] = useState<'sector' | 'stock'>('sector');
@@ -135,34 +141,36 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
+    <div className="space-y-4">
+      <div className="rounded-2xl ta-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold text-gray-100">
+            <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#1D1D1F]">
               <span>{holdings.summary.institutionName}</span>
               {renameNotice ? (
                 <InfoTooltipIcon
                   message={renameNotice}
-                  hoverClass="hover:text-amber-300/90"
-                  ringClass="focus-visible:ring-amber-500/40"
+                  hoverClass="hover:text-[#B45309]"
+                  ringClass="focus-visible:ring-[#B45309]/40"
                 />
               ) : null}
               {noticeRedirectMessage ? (
                 <InfoTooltipIcon
                   message={noticeRedirectMessage}
                   detail={holdingsSource?.additionalInformation}
-                  hoverClass="hover:text-sky-300/90"
-                  ringClass="focus-visible:ring-sky-500/40"
+                  hoverClass="hover:text-[#0066CC]"
+                  ringClass="focus-visible:ring-[#0066CC]/40"
                 />
               ) : null}
             </h2>
             {holdings.summary.description && (
-              <p className="mt-2 max-w-3xl text-sm text-gray-400">{holdings.summary.description}</p>
+              <p className="mt-1.5 max-w-3xl text-sm text-[#6E6E73] leading-relaxed">
+                {holdings.summary.description}
+              </p>
             )}
-            <p className="mt-3 text-sm text-gray-500">
+            <p className="mt-2.5 text-xs text-[#6E6E73] tabular-nums">
               {ui.thirteenFTotalAum}:{' '}
-              <span className="text-gray-200 font-medium">
+              <span className="text-[#1D1D1F] font-semibold">
                 {formatUsdCompact(holdings.summary.totalMarketValueUsd)}
               </span>
               {' · '}
@@ -182,7 +190,7 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
                 onClick={() => refreshInstitution()}
                 disabled={loading || refreshing}
                 title={ui.thirteenFRefreshFromSec}
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-800 px-3 py-1.5 text-sm text-gray-200 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ArrowPathIcon
                   className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -191,7 +199,7 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
               </button>
             </div>
             {holdings.cacheFetchedAt ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-[11px] text-[#86868B] tabular-nums">
                 {ui.thirteenFCacheFetchedAt.replace(
                   '{time}',
                   new Date(holdings.cacheFetchedAt).toLocaleString(
@@ -204,22 +212,32 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
         </div>
       </div>
 
-      <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
+      {onLookupTicker && onLaunchAiResearch && (
+        <InstitutionProfileInsights
+          language={language}
+          cik={holdings.summary.cik}
+          quarter={activeQuarter}
+          onLookupTicker={onLookupTicker}
+          onLaunchAiResearch={onLaunchAiResearch}
+        />
+      )}
+
+      <section className="rounded-2xl ta-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
-            <h3 className="text-base font-medium text-gray-100">{ui.thirteenFSectorDistribution}</h3>
+            <h3 className="text-sm font-semibold text-[#1D1D1F]">{ui.thirteenFSectorDistribution}</h3>
             {sectorEnriching && (
-              <p className="mt-1 text-xs text-amber-400/90">{ui.thirteenFSectorEnriching}</p>
+              <p className="mt-1 text-xs text-[#B45309]">{ui.thirteenFSectorEnriching}</p>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="inline-flex rounded-xl bg-[#F5F5F7] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setChartMode('sector')}
-              className={`rounded-md px-3 py-1.5 text-sm ${
+              className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
                 chartMode === 'sector'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-300 hover:text-white'
+                  ? 'bg-white text-[#0066CC] shadow-sm'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
               }`}
             >
               {ui.thirteenFBySector}
@@ -227,17 +245,17 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('stock')}
-              className={`rounded-md px-3 py-1.5 text-sm ${
+              className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
                 chartMode === 'stock'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-300 hover:text-white'
+                  ? 'bg-white text-[#0066CC] shadow-sm'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
               }`}
             >
               {ui.thirteenFByStock}
             </button>
           </div>
         </div>
-        <Suspense fallback={<p className="text-sm text-gray-500 py-10 text-center">{ui.thirteenFLoadingChart}</p>}>
+        <Suspense fallback={<p className="text-sm text-[#86868B] py-10 text-center">{ui.thirteenFLoadingChart}</p>}>
           {chartMode === 'sector' ? (
             <SectorDonutChart slices={holdings.distribution.bySector} title="Sector" />
           ) : (
@@ -258,8 +276,8 @@ export const InstitutionDetailPanel: React.FC<InstitutionDetailPanelProps> = ({
         onSelectTicker={setHighlightTicker}
       />
 
-      <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
-        <h3 className="text-base font-medium text-gray-100 mb-4">{ui.thirteenFHoldingsTitle}</h3>
+      <section className="rounded-2xl ta-surface p-5">
+        <h3 className="text-sm font-semibold text-[#1D1D1F] mb-4">{ui.thirteenFHoldingsTitle}</h3>
         <HoldingsTable
           language={language}
           holdings={holdings.holdings}

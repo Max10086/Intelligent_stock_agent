@@ -108,7 +108,7 @@ export const AnalysisModeSplitButton: React.FC<AnalysisModeSplitButtonProps> = (
         <button
           type="submit"
           disabled={disabled}
-          className="flex-1 sm:flex-none px-6 sm:px-8 py-4 sm:py-0 sm:min-h-[3.25rem] text-lg font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500 transition-colors"
+          className="flex-1 sm:flex-none px-6 sm:px-8 py-4 sm:py-0 sm:min-h-[3.25rem] text-lg font-semibold text-white bg-[#0066CC] hover:bg-[#0052A3] disabled:bg-gray-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-blue-500 transition-colors"
         >
           {isSubmitting ? submittingLabel : submitLabel}
         </button>
@@ -116,7 +116,7 @@ export const AnalysisModeSplitButton: React.FC<AnalysisModeSplitButtonProps> = (
           type="button"
           onClick={() => setIsOpen(v => !v)}
           disabled={isSubmitting || saving}
-          className="inline-flex items-center gap-1 border-l border-blue-500/40 bg-blue-600 px-3 sm:px-3.5 py-4 sm:py-0 sm:min-h-[3.25rem] text-sm font-medium text-blue-50 hover:bg-blue-500 disabled:bg-gray-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500 transition-colors"
+          className="inline-flex items-center gap-1 border-l border-blue-500/40 bg-[#0066CC] px-3 sm:px-3.5 py-4 sm:py-0 sm:min-h-[3.25rem] text-sm font-medium text-blue-50 hover:bg-[#0052A3] disabled:bg-gray-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-blue-500 transition-colors"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           aria-label={language === 'cn' ? '选择分析模式' : 'Select analysis mode'}
@@ -135,7 +135,7 @@ export const AnalysisModeSplitButton: React.FC<AnalysisModeSplitButtonProps> = (
         <ul
           role="listbox"
           aria-label={language === 'cn' ? '选择分析模式' : 'Select analysis mode'}
-          className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-gray-600 bg-gray-900 py-1.5 shadow-2xl"
+          className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-slate-900/15 bg-white py-1.5 shadow-2xl"
         >
           {PRESETS.map(preset => {
             const selected = preset === activePreset;
@@ -147,19 +147,19 @@ export const AnalysisModeSplitButton: React.FC<AnalysisModeSplitButtonProps> = (
                   disabled={saving}
                   className={`w-full px-3 py-2.5 text-left transition-colors ${
                     selected
-                      ? 'bg-blue-600/20 text-blue-100'
-                      : 'text-gray-200 hover:bg-gray-800'
+                      ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                      : 'text-[#1D1D1F] hover:bg-[#F5F5F7]'
                   }`}
                 >
                   <span className="block text-sm font-medium">
                     {presetModeLabel(preset, language)}
                     {preset === 'quick' && (
-                      <span className="ml-1.5 text-[10px] font-normal text-gray-400">
+                      <span className="ml-1.5 text-[10px] font-normal text-[#6E6E73]">
                         {language === 'cn' ? '默认' : 'default'}
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block text-xs text-gray-400">{presetHint(preset, language)}</span>
+                  <span className="mt-0.5 block text-xs text-[#6E6E73]">{presetHint(preset, language)}</span>
                 </button>
               </li>
             );

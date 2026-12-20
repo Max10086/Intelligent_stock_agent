@@ -374,3 +374,24 @@ model ThirteenFStakeFilingCache {
   @@index([filerCik, targetCompanyName, filingDate(sort: Desc)])
   @@index([fileNumber, filingDate(sort: Desc)])
 }
+
+/** Persisted full / featured NEW+ADD batch asymmetry scan snapshot. */
+model ThirteenFBuysScanSnapshot {
+  id                       String   @id @default(uuid())
+  scope                    String   @default("all")
+  quarter                  String
+  snapshotDate             String
+  featuredInstitutionCount Int
+  totalCandidatesFound     Int
+  scannedCount             Int
+  ge5xCount                Int      @default(0)
+  between3x5xCount         Int      @default(0)
+  between1x3xCount         Int      @default(0)
+  lt1xCount                Int      @default(0)
+  payload                  String
+  scannedAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@unique([scope, snapshotDate])
+  @@index([scannedAt(sort: Desc)])
+}

@@ -85,36 +85,36 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
       <div
-        className="w-full max-w-lg rounded-xl border border-gray-700 bg-gray-900 p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-slate-900/10 bg-white p-6 shadow-2xl"
         role="dialog"
         aria-modal="true"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-gray-100">{ui.feedbackTitle}</h2>
-            <p className="mt-1 text-sm text-gray-400">{ui.feedbackSubtitle}</p>
+            <h2 className="text-xl font-semibold text-[#1D1D1F]">{ui.feedbackTitle}</h2>
+            <p className="mt-1 text-sm text-[#6E6E73]">{ui.feedbackSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-gray-200"
+            className="rounded-md px-2 py-1 text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
           >
             ×
           </button>
         </div>
 
         {success ? (
-          <p className="rounded-lg border border-green-700/50 bg-green-950/30 px-4 py-3 text-sm text-green-200">
+          <p className="rounded-lg border border-green-700/50 bg-[#E8F7F0] px-4 py-3 text-sm text-[#0E9F6E]">
             {ui.feedbackThanks}
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">{ui.feedbackCategoryLabel}</label>
+              <label className="mb-1.5 block text-sm text-[#3A3A3C]">{ui.feedbackCategoryLabel}</label>
               <select
                 value={category}
                 onChange={event => setCategory(event.target.value as FeedbackCategory)}
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+                className="w-full rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-sm text-[#1D1D1F]"
               >
                 {CATEGORIES.map(item => (
                   <option key={item} value={item}>
@@ -125,25 +125,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">{ui.feedbackMessageLabel}</label>
+              <label className="mb-1.5 block text-sm text-[#3A3A3C]">{ui.feedbackMessageLabel}</label>
               <textarea
                 value={message}
                 onChange={event => setMessage(event.target.value)}
                 rows={5}
                 placeholder={ui.feedbackMessagePlaceholder}
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+                className="w-full rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-sm text-[#1D1D1F]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-gray-300">Rating (optional)</label>
+              <label className="mb-1.5 block text-sm text-[#3A3A3C]">Rating (optional)</label>
               <select
                 value={rating}
                 onChange={event =>
                   setRating(event.target.value === '' ? '' : Number(event.target.value))
                 }
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+                className="w-full rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-sm text-[#1D1D1F]"
               >
                 <option value="">—</option>
                 {[5, 4, 3, 2, 1].map(value => (
@@ -154,20 +154,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               </select>
             </div>
 
-            {error && <p className="text-sm text-red-300">{error}</p>}
+            {error && <p className="text-sm text-[#D93025]">{error}</p>}
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md bg-gray-700 px-4 py-2 text-sm text-gray-200 hover:bg-gray-600"
+                className="rounded-md bg-slate-200/80 px-4 py-2 text-sm text-[#1D1D1F] hover:bg-slate-300/70"
               >
                 {language === 'cn' ? '取消' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting || message.trim().length < 3}
-                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                className="rounded-md bg-[#0066CC] px-4 py-2 text-sm font-medium text-white hover:bg-[#0052A3] disabled:opacity-50"
               >
                 {isSubmitting ? ui.feedbackSubmitting : ui.feedbackSubmit}
               </button>

@@ -84,9 +84,9 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
   const showTopChart = filteredRows.length > 0;
 
   return (
-    <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
+    <section className="rounded-lg border border-slate-900/10 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-medium text-gray-100">{ui.thirteenFChangesTitle}</h3>
+        <h3 className="text-base font-medium text-[#1D1D1F]">{ui.thirteenFChangesTitle}</h3>
         <div className="flex flex-wrap gap-2">
           {tabs.map(tab => {
             const count =
@@ -102,7 +102,7 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
                 className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                   active
                     ? CHANGE_BADGE_CLASS[tab === 'ALL' ? 'ADD' : tab]
-                    : 'border-gray-700 bg-gray-800 text-gray-300 hover:text-white'
+                    : 'border-slate-900/10 bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
                 }`}
               >
                 {categoryLabel(tab, language)} ({count})
@@ -113,7 +113,7 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
       </div>
 
       {truncated && totalCounts && changesLimitPerCategory ? (
-        <p className="mt-3 text-xs text-gray-500 leading-relaxed">
+        <p className="mt-3 text-xs text-[#86868B] leading-relaxed">
           {formatChangesTruncatedHint(
             ui.thirteenFChangesTruncatedHint,
             changesLimitPerCategory,
@@ -122,15 +122,15 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
         </p>
       ) : null}
 
-      <p className="mt-3 text-xs text-gray-500">{ui.thirteenFChangesPriceEffectHint}</p>
+      <p className="mt-3 text-xs text-[#86868B]">{ui.thirteenFChangesPriceEffectHint}</p>
 
       {changes.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-500 py-6 text-center">{ui.thirteenFChangesEmpty}</p>
+        <p className="mt-4 text-sm text-[#86868B] py-6 text-center">{ui.thirteenFChangesEmpty}</p>
       ) : (
         <>
           {showTopChart ? (
-            <div className="mt-4 rounded-md border border-gray-800 bg-gray-950/30 p-3">
-              <h4 className="text-sm font-medium text-gray-300 mb-2">
+            <div className="mt-4 rounded-md border border-slate-900/10 bg-[#F5F5F7] p-3">
+              <h4 className="text-sm font-medium text-[#3A3A3C] mb-2">
                 {ui.thirteenFChangesTopMovers}
               </h4>
               <TopMoversBarChart
@@ -142,7 +142,7 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <label className="text-sm text-gray-400" htmlFor="position-change-ticker-filter">
+            <label className="text-sm text-[#6E6E73]" htmlFor="position-change-ticker-filter">
               {ui.thirteenFChangesTickerFilter}
             </label>
             <input
@@ -151,7 +151,7 @@ export const PositionChangesPanel: React.FC<PositionChangesPanelProps> = ({
               value={tickerQuery}
               onChange={event => setTickerQuery(event.target.value)}
               placeholder={ui.thirteenFChangesTickerFilterPlaceholder}
-              className="w-full max-w-xs rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100"
+              className="w-full max-w-xs rounded-md border border-slate-900/10 bg-[#F5F5F7] px-3 py-2 text-sm text-[#1D1D1F]"
             />
           </div>
 

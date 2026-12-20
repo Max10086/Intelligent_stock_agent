@@ -1,5 +1,5 @@
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { SearchComponent } from './components/SearchComponent.tsx';
 import { AnalysisComponent } from './components/AnalysisComponent.tsx';
 import { BatchQueuePage } from './components/BatchQueuePage.tsx';
@@ -10,12 +10,21 @@ import { getFollowUpTargetsFromParent } from './utils/followUpHelpers.ts';
 import { useStockAgent } from './hooks/useStockAgent.ts';
 import { useBatchJobs } from './hooks/useBatchJobs.ts';
 import { AnalysisState, Language } from './types.ts';
-import { Header } from './components/Header.tsx';
+import { AppShellSidebar, type PrimarySection } from './components/AppShellSidebar.tsx';
+import { CommandSpotlightModal } from './components/CommandSpotlightModal.tsx';
 import { ComparePage } from './components/ComparePage.tsx';
 import { HistorySidebar } from './components/HistorySidebar.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { GainerLeaderboardPage } from './components/GainerLeaderboardPage.tsx';
-import { ThirteenFTrackerPage } from './components/thirteenF/ThirteenFTrackerPage.tsx';
+import {
+  ThirteenFTrackerPage,
+  type ThirteenFWorkspaceTab,
+} from './components/thirteenF/ThirteenFTrackerPage.tsx';
+import { useThirteenFWatchpool } from './hooks/useThirteenFWatchpool.ts';
+import type {
+  InstitutionalResearchContext,
+  ThirteenFWatchlistItem,
+} from './types/thirteenF.ts';
 import { AnalysisCatalogPage } from './components/AnalysisCatalogPage.tsx';
 import { invalidateAnalysisCatalogCache } from './hooks/useAnalysisCatalog.ts';
 import { FeedbackModal } from './components/FeedbackModal.tsx';
@@ -57,7 +66,18 @@ type ViewMode = 'single' | 'batch' | 'compare' | 'gainers' | 'catalog' | '13f';
 const App: React.FC = () => {
   const [language, setLanguage] = useState<Language>(() => readStoredUiLanguage() ?? 'en');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [currentView, setCurrentView] = useState<ViewMode>('single');
+  const [currentView, setCurrentView] = useState<ViewMode>(
+    FEATURE_13F_TRACKER ? '13f' : 'single'
+  );
+  const [thirteenFTab, setThirteenFTab] = useState<ThirteenFWorkspaceTab>('signals');
+  const [lookupTicker, setLookupTicker] = useState<string | null>(null);
+  const [focusInstitutionCik, setFocusInstitutionCik] = useState<string | null>(null);
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  const [spotlightWatchlist, setSpotlightWatchlist] = useState<ThirteenFWatchlistItem[]>([]);
+  const [watchpoolAlertCount, setWatchpoolAlertCount] = useState(0);
+  const [activeInstitutionalContext, setActiveInstitutionalContext] =
+    useState<InstitutionalResearchContext | null>(null);
+  const watchpool = useThirteenFWatchpool();
   const [followUpModal, setFollowUpModal] = useState<{
     parentState: AnalysisState;
     companyIds?: string[];
@@ -232,8 +252,85 @@ const App: React.FC = () => {
     }
   }, [authReady, refreshCompareSessions]);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsSpotlightOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const primarySection: PrimarySection =
+    currentView === '13f' ? thirteenFTab : 'ai';
+
+  const scrollPositionsRef = useRef<Partial<Record<PrimarySection, number>>>({});
+
+  const handleSelectPrimarySection = useCallback(
+    (section: PrimarySection) => {
+      if (typeof window !== 'undefined') {
+        scrollPositionsRef.current[primarySection] = window.scrollY;
+      }
+      if (section === 'ai') {
+        setCurrentView(prev => (prev === '13f' ? 'single' : prev));
+      } else {
+        setThirteenFTab(section);
+        setCurrentView('13f');
+      }
+      if (typeof window !== 'undefined') {
+        const targetY = scrollPositionsRef.current[section] ?? 0;
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+        });
+      }
+    },
+    [primarySection]
+  );
+
+  const handleLookupTicker = useCallback((ticker: string) => {
+    const norm = ticker.trim().toUpperCase();
+    if (!norm) return;
+    setLookupTicker(norm);
+    setThirteenFTab('ticker');
+    setCurrentView('13f');
+  }, []);
+
+  const handleOpenInstitution = useCallback((cik: string) => {
+    setFocusInstitutionCik(cik);
+    setThirteenFTab('institution');
+    setCurrentView('13f');
+  }, []);
+
+  const handleLaunchAiResearch = useCallback(
+    (context: InstitutionalResearchContext) => {
+      setActiveInstitutionalContext(context);
+      setCurrentView('single');
+      const holdersSummary = context.holders
+        .slice(0, 3)
+        .map(h => `${h.institutionName}(${h.action} ${h.portfolioWeightPct}%)`)
+        .join(', ');
+      const costInfo =
+        context.estimatedCostUsd != null
+          ? ` [13F Context: ${holdersSummary}; est. cost $${context.estimatedCostUsd.toFixed(2)}, price vs cost ${context.priceVsCostPct != null ? `${context.priceVsCostPct > 0 ? '+' : ''}${context.priceVsCostPct}%` : 'N/A'}]`
+          : '';
+      const commentaryInfo =
+        context.commentaryExcerpts && context.commentaryExcerpts.length > 0
+          ? ` [Institutional Commentary: ${context.commentaryExcerpts
+              .slice(0, 2)
+              .map(c => `${c.sourceName} (${c.stance}): ${c.thesisCn}`)
+              .join(' | ')}]`
+          : '';
+      const thesisNote = context.userNote ? ` [User Strike-Zone Thesis: ${context.userNote}]` : '';
+      void startAnalysis(`${context.ticker}${costInfo}${commentaryInfo}${thesisNote}`, language);
+    },
+    [language, startAnalysis]
+  );
+
   const handleSearch = useCallback(async (query: string) => {
     if (query.trim()) {
+      setActiveInstitutionalContext(null);
       await startAnalysis(query, language);
     }
   }, [language, startAnalysis]);
@@ -470,10 +567,10 @@ const App: React.FC = () => {
 
   if (auth.isLoading) {
     return (
-      <div className="min-h-screen bg-gray-900 text-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-blue-400 mb-3" />
-          <p className="text-gray-400 text-sm">{language === 'cn' ? '加载中...' : 'Loading...'}</p>
+          <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-[#0066CC] mb-3" />
+          <p className="text-[#6E6E73] text-sm">{language === 'cn' ? '加载中...' : 'Loading...'}</p>
         </div>
       </div>
     );
@@ -498,10 +595,10 @@ const App: React.FC = () => {
   if (showAdmin) {
     if (isAdminGatePending) {
       return (
-        <div className="min-h-screen bg-gray-900 text-gray-100 flex items-center justify-center">
+        <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-blue-400 mb-3" />
-            <p className="text-gray-400 text-sm">
+            <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-[#0066CC] mb-3" />
+            <p className="text-[#6E6E73] text-sm">
               {language === 'cn' ? '正在验证管理员权限...' : 'Verifying admin access...'}
             </p>
           </div>
@@ -511,15 +608,15 @@ const App: React.FC = () => {
 
     if (!isAdmin) {
       return (
-        <div className="min-h-screen bg-gray-950 text-gray-100 flex items-center justify-center px-4">
-          <div className="max-w-md rounded-xl border border-gray-700 bg-gray-900 p-6 text-center">
-            <p className="text-gray-300">
+        <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center px-4">
+          <div className="max-w-md rounded-2xl ta-surface p-6 text-center">
+            <p className="text-[#1D1D1F]">
               {language === 'cn' ? '需要管理员权限' : 'Admin access required'}
             </p>
             <button
               type="button"
               onClick={closeAdmin}
-              className="mt-4 rounded-md bg-gray-700 px-4 py-2 text-sm hover:bg-gray-600"
+              className="mt-4 rounded-xl bg-[#1D1D1F] text-white px-4 py-2 text-sm hover:bg-[#0066CC]"
             >
               {language === 'cn' ? '返回应用' : 'Back to app'}
             </button>
@@ -532,7 +629,41 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-gray-100 font-sans flex flex-col">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] font-sans flex flex-col md:pl-[84px] pb-20 md:pb-0">
+      <AppShellSidebar
+        activeSection={primarySection}
+        onSelectSection={handleSelectPrimarySection}
+        language={language}
+        onLanguageChange={handleLanguageChange}
+        watchpoolCount={watchpool.items.length}
+        watchpoolAlertCount={watchpoolAlertCount}
+        hasActiveBatchJob={Boolean(activeBatchJobId && isPolling)}
+        onToggleHistory={() => {
+          handleToggleHistory();
+          trackEvent('history_open');
+        }}
+        userEmail={auth.user?.email ?? auth.session?.user?.email ?? null}
+        isPaidMember={isPaidMember}
+        showUpgradeButton={!isPaidMember}
+        onUpgrade={openSubscription}
+        onFeedback={() => openFeedback()}
+        isAdmin={isAdmin}
+        onOpenAdmin={openAdmin}
+        onSignOut={() => void auth.signOut()}
+        subscription={subscription}
+      />
+      <CommandSpotlightModal
+        isOpen={isSpotlightOpen}
+        onClose={() => setIsSpotlightOpen(false)}
+        language={language}
+        watchlist={spotlightWatchlist}
+        onSelectInstitution={handleOpenInstitution}
+        onLookupTicker={handleLookupTicker}
+        onRunAiResearch={q => {
+          setCurrentView('single');
+          void handleSearch(q);
+        }}
+      />
       <HistorySidebar
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
@@ -605,49 +736,182 @@ const App: React.FC = () => {
         initialRating={feedbackRating}
         context={feedbackContext}
       />
-      <Header
-        onReset={handleReset}
-        onToggleHistory={() => {
-          handleToggleHistory();
-          trackEvent('history_open');
-        }}
-        onOpenCompare={() => setCurrentView('compare')}
-        onOpenGainers={
-          FEATURE_GAINER_LEADERBOARD && isAdmin
-            ? () => setCurrentView('gainers')
-            : undefined
-        }
-        onOpenCatalog={
-          FEATURE_BATCH_QUEUE ? () => setCurrentView('catalog') : undefined
-        }
-        onOpen13F={FEATURE_13F_TRACKER ? () => setCurrentView('13f') : undefined}
-        userEmail={auth.user?.email ?? auth.session?.user?.email ?? null}
-        onSignOut={() => void auth.signOut()}
-        showUpgradeButton={!isPaidMember}
-        isPaidMember={isPaidMember}
-        subscription={subscription}
-        isSubscriptionLoading={isSubscriptionLoading}
-        onUpgrade={openSubscription}
-        onFeedback={() => openFeedback()}
-        isAdmin={isAdmin}
-        onOpenAdmin={openAdmin}
-        language={language}
-        onLanguageChange={handleLanguageChange}
-        showNewAnalysisButton={showNewAnalysisButton}
-        currentView={currentView}
-        onViewChange={FEATURE_BATCH_QUEUE ? handleViewChange : undefined}
-        showStepTimeline={isAdmin && showStepTimeline}
-        onToggleStepTimeline={
-          isAdmin && currentView === 'single' ? handleToggleStepTimeline : undefined
-        }
-      />
+      <header className="sticky top-0 z-20 px-4 pt-3 pb-2 bg-[#F5F5F7]/85 backdrop-blur-md">
+        <div className="max-w-screen-2xl mx-auto rounded-2xl ta-glass px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#1D1D1F] truncate">
+              {primarySection === 'signals'
+                ? language === 'cn'
+                  ? '三阶信念漏斗'
+                  : 'Conviction Funnel'
+                : primarySection === 'insights'
+                  ? language === 'cn'
+                    ? '洞见 · 大师思想库'
+                    : 'Institutional Insights'
+                  : primarySection === 'institution'
+                    ? language === 'cn'
+                      ? '机构深度透视'
+                      : 'Institution Explorer'
+                    : primarySection === 'ticker'
+                      ? language === 'cn'
+                        ? '个股机构反查'
+                        : 'Ticker Institutional Lookup'
+                      : primarySection === 'watchpool'
+                        ? language === 'cn'
+                          ? '我的跟投观察池'
+                          : 'Opportunity Watchpool'
+                        : language === 'cn'
+                          ? 'AI 投研工作台'
+                          : 'AI Research Suite'}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsSpotlightOpen(true)}
+              className="flex items-center gap-2 rounded-xl bg-[#F5F5F7] border border-slate-900/[0.08] px-3 py-1.5 text-xs text-[#6E6E73] hover:text-[#1D1D1F] hover:border-slate-900/15 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <span className="hidden sm:inline">
+                {language === 'cn' ? '搜索机构或股票代码…' : 'Search funds or tickers…'}
+              </span>
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-900/10 font-mono text-[10px] text-[#6E6E73]">
+                ⌘K
+              </kbd>
+            </button>
+
+            {primarySection === 'ai' && showNewAnalysisButton && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-3 py-1.5 rounded-xl bg-[#1D1D1F] text-white text-xs font-medium hover:bg-[#0066CC] transition-colors"
+              >
+                {uiText.reset}
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
       <main
         className={
           isSearchHome
-            ? 'flex-1 flex flex-col container mx-auto px-4 w-full min-w-0 overflow-x-hidden'
-            : 'flex-1 flex flex-col container mx-auto px-4 py-8 w-full min-w-0 overflow-x-hidden'
+            ? 'flex-1 flex flex-col max-w-screen-2xl mx-auto px-4 py-4 w-full min-w-0 overflow-x-hidden'
+            : 'flex-1 flex flex-col max-w-screen-2xl mx-auto px-4 py-4 w-full min-w-0 overflow-x-hidden'
         }
       >
+        {primarySection === 'ai' && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl bg-white border border-slate-900/[0.08] p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setCurrentView('single')}
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                  currentView === 'single'
+                    ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {language === 'cn' ? '单次深研' : uiText.viewSingle}
+              </button>
+              {FEATURE_BATCH_QUEUE && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('batch')}
+                    className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                      currentView === 'batch'
+                        ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    }`}
+                  >
+                    {uiText.viewBatch}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('catalog')}
+                    className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                      currentView === 'catalog'
+                        ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    }`}
+                  >
+                    {uiText.catalogNav}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setCurrentView('compare')}
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                  currentView === 'compare'
+                    ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {uiText.viewCompare}
+              </button>
+              {FEATURE_GAINER_LEADERBOARD && isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('gainers')}
+                  className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                    currentView === 'gainers'
+                      ? 'bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {uiText.gainerNav}
+                </button>
+              )}
+            </div>
+
+            {isAdmin && currentView === 'single' && (
+              <button
+                type="button"
+                onClick={handleToggleStepTimeline}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                  showStepTimeline
+                    ? 'bg-[#EBF3FF] border-[#0066CC]/30 text-[#0066CC]'
+                    : 'bg-white border-slate-900/[0.08] text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {uiText.stepTimelineToggle}
+              </button>
+            )}
+          </div>
+        )}
+
+        {primarySection === 'ai' && activeInstitutionalContext && currentView === 'single' && (
+          <div className="mb-4 rounded-2xl bg-[#EBF3FF] border border-[#0066CC]/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="space-y-0.5">
+              <div className="font-semibold text-[#0066CC]">
+                {language === 'cn'
+                  ? `已注入 13F 聪明钱机构背景：${activeInstitutionalContext.ticker} (${activeInstitutionalContext.companyName})`
+                  : `13F Institutional Context Loaded: ${activeInstitutionalContext.ticker} (${activeInstitutionalContext.companyName})`}
+              </div>
+              <div className="text-[#1D1D1F]">
+                {activeInstitutionalContext.holders
+                  .slice(0, 3)
+                  .map(h => `${h.institutionName} (${h.action} ${h.portfolioWeightPct}%)`)
+                  .join(' · ')}
+                {activeInstitutionalContext.estimatedCostUsd != null
+                  ? ` · ${language === 'cn' ? '估算成本' : 'Est. Cost'} $${activeInstitutionalContext.estimatedCostUsd.toFixed(2)}`
+                  : ''}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveInstitutionalContext(null)}
+              className="text-[#6E6E73] hover:text-[#1D1D1F]"
+            >
+              {language === 'cn' ? '关闭提示' : 'Dismiss'}
+            </button>
+          </div>
+        )}
         <UsageBanner
           language={language}
           usage={auth.usage}
@@ -692,7 +956,28 @@ const App: React.FC = () => {
                 isAdmin={isAdmin}
               />
             )}
-            {FEATURE_BATCH_QUEUE && currentView === 'catalog' ? (
+            {FEATURE_13F_TRACKER && (
+              <div className={currentView === '13f' ? 'block' : 'hidden'}>
+                <ThirteenFTrackerPage
+                  language={language}
+                  enabled={authReady}
+                  activeTab={thirteenFTab}
+                  onChangeTab={setThirteenFTab}
+                  lookupTicker={lookupTicker}
+                  onLookupTicker={handleLookupTicker}
+                  focusInstitutionCik={focusInstitutionCik}
+                  onWatchlistReady={setSpotlightWatchlist}
+                  watchpoolItems={watchpool.items}
+                  isInWatchpool={watchpool.isInWatchpool}
+                  onToggleWatchpool={watchpool.toggleWatchpool}
+                  onRemoveWatchpoolItem={watchpool.removeFromWatchpool}
+                  onUpdateWatchpoolItem={watchpool.updateWatchpoolItem}
+                  onWatchpoolAlertCountChange={setWatchpoolAlertCount}
+                  onLaunchAiResearch={handleLaunchAiResearch}
+                />
+              </div>
+            )}
+            {currentView === '13f' ? null : FEATURE_BATCH_QUEUE && currentView === 'catalog' ? (
               <AnalysisCatalogPage
                 language={language}
                 userId={catalogUserId}
@@ -713,8 +998,6 @@ const App: React.FC = () => {
                     });
                 }}
               />
-            ) : FEATURE_13F_TRACKER && currentView === '13f' ? (
-              <ThirteenFTrackerPage language={language} enabled={authReady} />
             ) : FEATURE_GAINER_LEADERBOARD && isAdmin && currentView === 'gainers' ? (
               <GainerLeaderboardPage
                 language={language}
@@ -795,8 +1078,8 @@ const App: React.FC = () => {
                   </div>
                 )}
                 {viewingBaselineReport && (
-                  <div className="max-w-4xl mx-auto mb-4 rounded-lg border border-gray-600 bg-gray-800/80 px-4 py-3 flex items-center justify-between">
-                    <p className="text-sm text-gray-300">
+                  <div className="max-w-4xl mx-auto mb-4 rounded-2xl ta-surface px-4 py-3 flex items-center justify-between">
+                    <p className="text-sm text-[#1D1D1F]">
                       {viewingBaselineReport.id === initialReportForView?.id
                         ? (language === 'cn' ? '正在查看首次分析（只读）' : 'Viewing initial report (read-only)')
                         : (language === 'cn' ? '正在查看上一份报告（只读）' : 'Viewing previous report (read-only)')}
@@ -834,9 +1117,9 @@ const App: React.FC = () => {
         )}
       </main>
       {showStepTimelinePanel && (
-        <section className="border-t border-gray-700 bg-gray-900/95">
+        <section className="border-t border-slate-900/10 bg-white">
           <div className="container mx-auto px-4 py-6 max-w-4xl">
-            <h3 className="text-sm font-semibold text-gray-200 mb-4">{uiText.stepTimelineTitle}</h3>
+            <h3 className="text-sm font-semibold text-[#1D1D1F] mb-4">{uiText.stepTimelineTitle}</h3>
             <AnalysisStepTimeline
               stepLogs={analysisState.stepLogs ?? []}
               language={language}
@@ -844,7 +1127,7 @@ const App: React.FC = () => {
           </div>
         </section>
       )}
-      <footer className="text-center py-4 text-gray-500 text-sm">
+      <footer className="text-center py-4 text-[#86868B] text-xs">
         <p>
           {BRAND.name} · {language === 'cn' ? BRAND.productNameCn : BRAND.productNameEn}.{' '}
           {language === 'cn' ? '仅供参考，不构成投资建议。' : 'For informational purposes only. Not financial advice.'}

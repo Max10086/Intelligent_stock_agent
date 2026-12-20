@@ -21,15 +21,15 @@ export const ComparisonModeToggle: React.FC<ComparisonModeToggleProps> = ({
 
   return (
     <div className="inline-flex items-center gap-2 text-xs">
-      <span className="text-gray-500">{uiText.comparisonModeLabel}</span>
-      <div className="inline-flex rounded-md bg-gray-900/80 p-0.5 border border-gray-700">
+      <span className="text-[#86868B]">{uiText.comparisonModeLabel}</span>
+      <div className="inline-flex rounded-md bg-white p-0.5 border border-slate-900/10">
         <button
           type="button"
           onClick={() => onChange('previous')}
           className={`px-2.5 py-1 rounded font-medium transition-colors ${
             mode === 'previous'
-              ? 'bg-blue-600 text-white'
-              : 'text-gray-400 hover:text-gray-200'
+              ? 'bg-[#0066CC] text-white'
+              : 'text-[#6E6E73] hover:text-[#1D1D1F]'
           }`}
         >
           {uiText.compareVsPrevious}
@@ -40,8 +40,8 @@ export const ComparisonModeToggle: React.FC<ComparisonModeToggleProps> = ({
             onClick={() => onChange('initial')}
             className={`px-2.5 py-1 rounded font-medium transition-colors ${
               mode === 'initial'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-400 hover:text-gray-200'
+                ? 'bg-[#0066CC] text-white'
+                : 'text-[#6E6E73] hover:text-[#1D1D1F]'
             }`}
           >
             {uiText.compareVsInitial}

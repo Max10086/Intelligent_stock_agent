@@ -15,7 +15,7 @@ interface PerformanceTrackingPanelProps {
 }
 
 const QuotePlaceholder: React.FC = () => (
-  <span className="inline-block h-4 w-12 animate-pulse rounded bg-gray-700/80" aria-hidden="true" />
+  <span className="inline-block h-4 w-12 animate-pulse rounded bg-slate-200/80" aria-hidden="true" />
 );
 
 const formatPerformancePrice = (value: number): string => {
@@ -27,10 +27,10 @@ const formatPerformancePrice = (value: number): string => {
 
 const TruncatedNameCell: React.FC<{ name: string }> = ({ name }) => (
   <span className="group/name relative block min-w-0">
-    <span className="block truncate text-xs text-gray-400">{name}</span>
+    <span className="block truncate text-xs text-[#6E6E73]">{name}</span>
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-0 top-full z-30 mt-1 hidden max-w-xs rounded border border-gray-700 bg-gray-950 px-2 py-1 text-xs leading-snug text-gray-100 shadow-lg group-hover/name:block"
+      className="pointer-events-none absolute left-0 top-full z-30 mt-1 hidden max-w-xs rounded border border-slate-900/10 bg-[#F5F5F7] px-2 py-1 text-xs leading-snug text-[#1D1D1F] shadow-lg group-hover/name:block"
     >
       {name}
     </span>
@@ -83,11 +83,11 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
 
   return (
     <div className="space-y-5">
-      <section className="rounded-lg border border-gray-800 bg-gray-900/60 p-4">
+      <section className="rounded-lg border border-slate-900/10 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-gray-100">{ui.thirteenFPerformanceTitle}</h2>
-            <p className="mt-1 text-sm text-gray-400">{ui.thirteenFPerformanceHint}</p>
+            <h2 className="text-lg font-semibold text-[#1D1D1F]">{ui.thirteenFPerformanceTitle}</h2>
+            <p className="mt-1 text-sm text-[#6E6E73]">{ui.thirteenFPerformanceHint}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -95,8 +95,8 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
               onClick={() => setPerformanceSortMode('by_position_delta')}
               className={`rounded-md px-3 py-1.5 text-sm ${
                 performanceSortMode === 'by_position_delta'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-300'
+                  ? 'bg-[#0066CC] text-white'
+                  : 'bg-[#F5F5F7] text-[#3A3A3C]'
               }`}
             >
               {ui.thirteenFSortByDelta}
@@ -107,8 +107,8 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
               disabled={enriching}
               className={`rounded-md px-3 py-1.5 text-sm disabled:opacity-50 ${
                 performanceSortMode === 'by_return_pct'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-300'
+                  ? 'bg-[#0066CC] text-white'
+                  : 'bg-[#F5F5F7] text-[#3A3A3C]'
               }`}
             >
               {ui.thirteenFSortByReturn}
@@ -117,13 +117,13 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
               type="button"
               disabled={!performanceCik || performanceLoading || enriching}
               onClick={() => void refreshPerformance()}
-              className="rounded-md bg-indigo-700 px-4 py-2 text-sm hover:bg-indigo-600 disabled:opacity-50"
+              className="rounded-xl bg-[#1D1D1F] text-white font-medium px-4 py-1.5 text-xs hover:bg-[#0066CC] transition-colors disabled:opacity-50"
             >
               {performanceLoading || enriching ? ui.thirteenFLoading : ui.thirteenFRefreshPerformance}
             </button>
           </div>
           {performanceCacheFetchedAt ? (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-[#86868B]">
               {ui.thirteenFCacheFetchedAt.replace(
                 '{time}',
                 new Date(performanceCacheFetchedAt).toLocaleString(
@@ -144,8 +144,8 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
                 onClick={() => selectPerformanceCik(inst.cik)}
                 className={`rounded-full border px-3 py-1.5 text-sm ${
                   selected
-                    ? 'border-indigo-500 bg-indigo-600/20 text-indigo-100'
-                    : 'border-gray-700 bg-gray-800 text-gray-300 hover:text-white'
+                    ? 'border-[#0066CC] bg-[#EBF3FF] text-[#0066CC] font-semibold'
+                    : 'border-slate-900/10 bg-[#F5F5F7] text-[#3A3A3C] hover:text-[#1D1D1F]'
                 }`}
               >
                 {inst.shortName ?? inst.name}
@@ -156,23 +156,23 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
       </section>
 
       {!performanceCik ? (
-        <p className="py-10 text-center text-sm text-gray-500">{ui.thirteenFAggregateEmpty}</p>
+        <p className="py-10 text-center text-sm text-[#86868B]">{ui.thirteenFAggregateEmpty}</p>
       ) : performanceLoading && !performance ? (
-        <p className="py-10 text-center text-sm text-gray-400">{ui.thirteenFLoading}</p>
+        <p className="py-10 text-center text-sm text-[#6E6E73]">{ui.thirteenFLoading}</p>
       ) : !showTable ? (
-        <p className="py-10 text-center text-sm text-gray-500">{ui.thirteenFPerformanceEmpty}</p>
+        <p className="py-10 text-center text-sm text-[#86868B]">{ui.thirteenFPerformanceEmpty}</p>
       ) : (
         <>
           {performanceQuoteProgress ? (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#86868B]">
               <span>
                 {ui.thirteenFPerformanceEnriching
                   .replace('{loaded}', String(performanceQuoteProgress.loaded))
                   .replace('{total}', String(performanceQuoteProgress.total))}
               </span>
-              <span className="h-1.5 min-w-[8rem] flex-1 max-w-xs overflow-hidden rounded-full bg-gray-800">
+              <span className="h-1.5 min-w-[8rem] flex-1 max-w-xs overflow-hidden rounded-full bg-[#F5F5F7]">
                 <span
-                  className="block h-full rounded-full bg-indigo-500 transition-all duration-300"
+                  className="block h-full rounded-full bg-[#0066CC] transition-all duration-300"
                   style={{
                     width: `${Math.round(
                       (performanceQuoteProgress.loaded / performanceQuoteProgress.total) * 100
@@ -183,7 +183,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
             </div>
           ) : null}
           {performance?.scope ? (
-            <p className="mb-3 text-xs text-gray-500">
+            <p className="mb-3 text-xs text-[#86868B]">
               {ui.thirteenFPerformanceScope
                 .replace('{tickers}', String(performance.scope.buySideTickers))
                 .replace('{newCount}', String(performance.scope.newCount))
@@ -191,7 +191,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
             </p>
           ) : null}
           {performance?.excludedInstitutions && performance.excludedInstitutions.length > 0 ? (
-            <p className="mb-3 text-xs text-amber-400/90">
+            <p className="mb-3 text-xs text-[#B45309]/90">
               {ui.thirteenFPerformanceExcluded
                 .replace('{quarter}', performance.quarter)
                 .replace(
@@ -200,7 +200,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
                 )}
             </p>
           ) : null}
-          <div className="rounded-lg border border-gray-800 bg-gray-900/60">
+          <div className="rounded-lg border border-slate-900/10 bg-white">
             <table className="w-full table-fixed text-left text-xs">
               <colgroup>
                 <col style={{ width: '8%' }} />
@@ -214,7 +214,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
                 <col style={{ width: '11.5%' }} />
                 <col style={{ width: '11.5%' }} />
               </colgroup>
-              <thead className="border-b border-gray-800 text-[10px] uppercase leading-tight tracking-wide text-gray-500">
+              <thead className="border-b border-slate-900/10 text-[10px] uppercase leading-tight tracking-wide text-[#86868B]">
                 <tr>
                   <th className="px-1.5 py-2">{ui.thirteenFColTicker}</th>
                   <th className="px-1.5 py-2">{ui.thirteenFColName}</th>
@@ -230,8 +230,8 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
               </thead>
               <tbody>
                 {performance?.entries.map(entry => (
-                  <tr key={entry.ticker} className="border-t border-gray-800 text-gray-300">
-                    <td className="whitespace-nowrap px-1.5 py-2 font-medium text-gray-100">
+                  <tr key={entry.ticker} className="border-t border-slate-900/10 text-[#3A3A3C]">
+                    <td className="whitespace-nowrap px-1.5 py-2 font-medium text-[#1D1D1F]">
                       {entry.ticker}
                     </td>
                     <td className="px-1.5 py-2">
@@ -253,7 +253,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
                     >
                       {formatUsdCompact(entry.totalMarketValueDeltaUsd)}
                     </td>
-                    <td className="whitespace-nowrap px-1.5 py-2 text-[11px] tabular-nums text-gray-400">
+                    <td className="whitespace-nowrap px-1.5 py-2 text-[11px] tabular-nums text-[#6E6E73]">
                       {entry.anchorDate}
                     </td>
                     <td className="whitespace-nowrap px-1.5 py-2 tabular-nums">
@@ -262,7 +262,7 @@ export const PerformanceTrackingPanel: React.FC<PerformanceTrackingPanelProps> =
                           {formatPerformancePrice(entry.anchorPriceUsd)}
                           {entry.quoteStatus === 'estimated' ? (
                             <span
-                              className="ml-0.5 text-amber-400/90"
+                              className="ml-0.5 text-[#B45309]/90"
                               title={ui.thirteenFColAnchorPriceEstimated}
                             >
                               *

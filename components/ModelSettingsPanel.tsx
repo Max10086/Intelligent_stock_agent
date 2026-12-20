@@ -19,8 +19,8 @@ interface ModelSettingsPanelProps {
 const modeCardClass = (selected: boolean) =>
   `rounded-lg border p-4 text-left transition-colors ${
     selected
-      ? 'border-blue-500 bg-blue-950/30 ring-1 ring-blue-500/40'
-      : 'border-gray-700 bg-gray-900/40 hover:border-gray-600'
+      ? 'border-blue-500 bg-[#EBF3FF] ring-1 ring-blue-500/40'
+      : 'border-slate-900/10 bg-white hover:border-slate-900/15'
   }`;
 
 const presetLabel = (preset: AnalysisPreset, language: Language): string => {
@@ -115,14 +115,14 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
           : 'Standard';
 
   return (
-    <div className="max-w-6xl mx-auto mb-4 rounded-lg border border-gray-700 bg-gray-800/70">
+    <div className="max-w-6xl mx-auto mb-4 rounded-lg border border-slate-900/10 bg-[#F5F5F7]">
       <button
         type="button"
         onClick={() => setIsOpen(v => !v)}
-        className="w-full px-4 py-3 text-left text-sm text-gray-200 hover:bg-gray-700/50 flex items-center justify-between gap-3"
+        className="w-full px-4 py-3 text-left text-sm text-[#1D1D1F] hover:bg-slate-200/80 flex items-center justify-between gap-3"
       >
         <span>{language === 'cn' ? '分析模式' : 'Analysis Mode'}</span>
-        <span className="text-xs text-gray-400 shrink-0">
+        <span className="text-xs text-[#6E6E73] shrink-0">
           {isAdmin
             ? `${modeSummary} · ${runtimeModelConfig.analysis.model} · ${runtimeModelConfig.questions.focus}/${runtimeModelConfig.questions.candidate} ${language === 'cn' ? '题' : 'Q'}`
             : modeSummary}
@@ -130,17 +130,17 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
       </button>
 
       {isOpen && (
-        <div className="border-t border-gray-700 p-4 space-y-4">
+        <div className="border-t border-slate-900/10 p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <button
               type="button"
               className={modeCardClass(preset === 'standard')}
               onClick={() => setPreset('standard')}
             >
-              <div className="font-medium text-gray-100">
+              <div className="font-medium text-[#1D1D1F]">
                 {language === 'cn' ? '标准模式' : 'Standard mode'}
               </div>
-              <ul className="mt-2 text-xs text-gray-400 space-y-1 list-disc list-inside">
+              <ul className="mt-2 text-xs text-[#6E6E73] space-y-1 list-disc list-inside">
                 <li>{language === 'cn' ? 'Powered by DeepSeek' : 'Powered by DeepSeek'}</li>
                 <li>{language === 'cn' ? '智能生成研究问题' : 'AI-generated research questions'}</li>
                 <li>
@@ -158,10 +158,10 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
               className={modeCardClass(preset === 'quick')}
               onClick={() => setPreset('quick')}
             >
-              <div className="font-medium text-gray-100">
+              <div className="font-medium text-[#1D1D1F]">
                 {language === 'cn' ? '快速模式（默认）' : 'Quick (default)'}
               </div>
-              <ul className="mt-2 text-xs text-gray-400 space-y-1 list-disc list-inside">
+              <ul className="mt-2 text-xs text-[#6E6E73] space-y-1 list-disc list-inside">
                 <li>
                   {language === 'cn'
                     ? 'Powered by DeepSeek，分析更快速'
@@ -184,10 +184,10 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
               className={modeCardClass(preset === 'advanced')}
               onClick={() => setPreset('advanced')}
             >
-              <div className="font-medium text-gray-100">
+              <div className="font-medium text-[#1D1D1F]">
                 {language === 'cn' ? '高级模式' : 'Advanced mode'}
               </div>
-              <ul className="mt-2 text-xs text-gray-400 space-y-1 list-disc list-inside">
+              <ul className="mt-2 text-xs text-[#6E6E73] space-y-1 list-disc list-inside">
                 <li>
                   {language === 'cn'
                     ? 'Powered by DeepSeek 深度分析'
@@ -212,7 +212,7 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowExpert(v => !v)}
-                  className="text-xs text-gray-400 hover:text-gray-200 underline"
+                  className="text-xs text-[#6E6E73] hover:text-[#1D1D1F] underline"
                 >
                   {showExpert
                     ? language === 'cn'
@@ -225,33 +225,33 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
               </div>
 
               {showExpert && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-lg border border-gray-700/80 bg-gray-900/30 p-3">
-                  <label className="text-xs text-gray-300 flex flex-col gap-1">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-lg border border-slate-900/10 bg-white p-3">
+                  <label className="text-xs text-[#3A3A3C] flex flex-col gap-1">
                     {language === 'cn' ? '目标公司问题数' : 'Focus questions'}
                     <input
                       type="number"
                       min={5}
                       value={focusQuestions}
                       onChange={e => setFocusQuestions(Number.parseInt(e.target.value || '18', 10))}
-                      className="bg-gray-900 border border-gray-600 rounded px-2 py-2 text-sm text-white"
+                      className="bg-white border border-slate-900/15 rounded px-2 py-2 text-sm text-[#1D1D1F]"
                     />
                   </label>
-                  <label className="text-xs text-gray-300 flex flex-col gap-1">
+                  <label className="text-xs text-[#3A3A3C] flex flex-col gap-1">
                     {language === 'cn' ? '候选公司问题数' : 'Candidate questions'}
                     <input
                       type="number"
                       min={3}
                       value={candidateQuestions}
                       onChange={e => setCandidateQuestions(Number.parseInt(e.target.value || '18', 10))}
-                      className="bg-gray-900 border border-gray-600 rounded px-2 py-2 text-sm text-white"
+                      className="bg-white border border-slate-900/15 rounded px-2 py-2 text-sm text-[#1D1D1F]"
                     />
                   </label>
-                  <label className="text-xs text-gray-300 flex flex-col gap-1">
+                  <label className="text-xs text-[#3A3A3C] flex flex-col gap-1">
                     {language === 'cn' ? '问答 Thinking' : 'Q&A thinking'}
                     <select
                       value={qnaThinkingEnabled ? 'on' : 'off'}
                       onChange={e => setQnaThinkingEnabled(e.target.value === 'on')}
-                      className="bg-gray-900 border border-gray-600 rounded px-2 py-2 text-sm text-white"
+                      className="bg-white border border-slate-900/15 rounded px-2 py-2 text-sm text-[#1D1D1F]"
                     >
                       <option value="off">{language === 'cn' ? '关闭（推荐）' : 'Off (recommended)'}</option>
                       <option value="on">{language === 'cn' ? '开启（更慢）' : 'On (slower)'}</option>
@@ -263,7 +263,7 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[#86868B]">
               {language === 'cn'
                 ? `当前选择：${presetLabel(preset, language)}`
                 : `Selected: ${presetLabel(preset, language)}`}
@@ -273,10 +273,10 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
                 <span
                   className={`text-xs max-w-md ${
                     messageType === 'success'
-                      ? 'text-green-300'
+                      ? 'text-[#0E9F6E]'
                       : messageType === 'error'
-                        ? 'text-red-300'
-                        : 'text-gray-300'
+                        ? 'text-[#D93025]'
+                        : 'text-[#3A3A3C]'
                   }`}
                 >
                   {message}
@@ -286,7 +286,7 @@ export const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                className="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-sm text-white font-medium"
+                className="px-4 py-2 rounded bg-[#0066CC] hover:bg-[#0052A3] disabled:bg-gray-600 text-sm text-white font-medium"
               >
                 {saving
                   ? language === 'cn'

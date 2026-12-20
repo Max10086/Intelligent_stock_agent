@@ -29,7 +29,7 @@ export const TopMoversBarChart: React.FC<TopMoversBarChartProps> = ({
         : -Math.abs(row.marketValueDeltaUsd)
     );
     const colors = ranked.map(row =>
-      isBullishChangeCategory(row.category) ? '#10b981' : '#ef4444'
+      isBullishChangeCategory(row.category) ? '#0E9F6E' : '#D93025'
     );
     const maxAbs = Math.max(...values.map(Math.abs), 1);
 
@@ -38,9 +38,9 @@ export const TopMoversBarChart: React.FC<TopMoversBarChartProps> = ({
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: 'rgba(17,24,39,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'rgba(255,255,255,0.96)',
+        borderColor: 'rgba(15,23,42,0.12)',
+        textStyle: { color: '#1D1D1F', fontSize: 12 },
         formatter: (params: Array<{ dataIndex: number }>) => {
           const index = params[0]?.dataIndex ?? 0;
           const row = ranked[index];
@@ -56,12 +56,12 @@ export const TopMoversBarChart: React.FC<TopMoversBarChartProps> = ({
         type: 'value',
         min: -maxAbs * 1.08,
         max: maxAbs * 1.08,
-        axisLine: { lineStyle: { color: '#374151' } },
+        axisLine: { lineStyle: { color: 'rgba(15,23,42,0.14)' } },
         axisLabel: {
-          color: '#9ca3af',
+          color: '#6E6E73',
           formatter: (value: number) => formatUsdCompact(Math.abs(value)),
         },
-        splitLine: { lineStyle: { color: '#1f2937', type: 'dashed' } },
+        splitLine: { lineStyle: { color: 'rgba(15,23,42,0.07)', type: 'dashed' } },
       },
       yAxis: {
         type: 'category',
@@ -70,7 +70,7 @@ export const TopMoversBarChart: React.FC<TopMoversBarChartProps> = ({
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
-          color: '#e5e7eb',
+          color: '#1D1D1F',
           fontSize: 12,
           fontWeight: 600,
         },

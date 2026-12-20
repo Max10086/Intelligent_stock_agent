@@ -32,7 +32,7 @@ const HighlightedName: React.FC<{ name: string; query: string }> = ({ name, quer
         part.highlight ? (
           <mark
             key={`${part.text}-${index}`}
-            className="rounded bg-blue-500/30 text-blue-100 px-0.5"
+            className="rounded bg-[#EBF3FF] text-[#0066CC] px-0.5"
           >
             {part.text}
           </mark>
@@ -97,14 +97,14 @@ export const InstitutionSearchDropdown: React.FC<InstitutionSearchDropdownProps>
     <div
       ref={listRef}
       id="institution-search-results"
-      className="mt-3 rounded-md border border-gray-700 bg-gray-950/50 max-h-56 overflow-y-auto"
+      className="mt-2 rounded-xl border border-slate-900/10 bg-white shadow-lg max-h-56 overflow-y-auto"
       role="listbox"
       aria-label="Institution search results"
     >
       {loading ? (
-        <p className="px-3 py-3 text-sm text-gray-400">{labels.loading}</p>
+        <p className="px-3 py-3 text-xs text-[#6E6E73]">{labels.loading}</p>
       ) : results.length === 0 ? (
-        <p className="px-3 py-3 text-sm text-gray-500">{labels.empty}</p>
+        <p className="px-3 py-3 text-xs text-[#86868B]">{labels.empty}</p>
       ) : (
         results.map((inst, index) => {
           const inWatchlist = watchlistCiks.has(resolveInstitutionCik(inst.cik));
@@ -118,23 +118,23 @@ export const InstitutionSearchDropdown: React.FC<InstitutionSearchDropdownProps>
               aria-selected={active}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => onSelect(inst)}
-              className={`w-full border-b border-gray-800 px-3 py-2.5 text-left last:border-b-0 ${
-                active ? 'bg-blue-950/40' : 'hover:bg-gray-800'
+              className={`w-full border-b border-slate-900/[0.06] px-3 py-2 text-left last:border-b-0 ${
+                active ? 'bg-[#EBF3FF]' : 'hover:bg-[#F5F5F7]'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-100 leading-snug">
+                  <p className="text-xs font-medium text-[#1D1D1F] leading-snug">
                     <HighlightedName name={inst.name} query={query} />
                   </p>
                   {inst.formerNames?.[0] && labels.formerly ? (
-                    <p className="mt-0.5 text-xs text-gray-500">
+                    <p className="mt-0.5 text-[11px] text-[#86868B]">
                       {labels.formerly.replace('{name}', inst.formerNames[0])}
                     </p>
                   ) : null}
-                  <p className="mt-0.5 text-xs text-gray-500 font-mono">CIK {inst.cik}</p>
+                  <p className="mt-0.5 text-[11px] text-[#86868B] font-mono">CIK {inst.cik}</p>
                 </div>
-                <span className="shrink-0 text-xs text-blue-300 pt-0.5">
+                <span className="shrink-0 text-xs font-medium text-[#0066CC] pt-0.5">
                   {inWatchlist ? labels.inWatchlist : labels.add}
                 </span>
               </div>

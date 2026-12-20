@@ -163,11 +163,11 @@ const AccordionItem: React.FC<{ item: QnAResult; language: Language }> = ({ item
   const uiText = getUIText(language);
 
   return (
-    <div className="border-b border-gray-700">
+    <div className="border-b border-slate-900/10">
       <h3>
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex justify-between items-center w-full py-4 px-2 text-left text-gray-300 hover:bg-gray-800/50"
+          className="flex justify-between items-center w-full py-4 px-2 text-left text-[#3A3A3C] hover:bg-[#F5F5F7]"
           aria-expanded={isOpen}
         >
           <span className="font-medium">{item.question}</span>
@@ -175,18 +175,18 @@ const AccordionItem: React.FC<{ item: QnAResult; language: Language }> = ({ item
         </button>
       </h3>
       {isOpen && (
-        <div className="p-4 bg-gray-800/30 fade-in">
-          <div className="prose prose-invert prose-sm max-w-none text-gray-300">
+        <div className="p-4 bg-[#F5F5F7] fade-in">
+          <div className="prose prose-slate prose-sm max-w-none text-[#3A3A3C]">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.answer}</ReactMarkdown>
           </div>
           {item.sources && item.sources.length > 0 && (
             <div className="mt-4">
-              <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{uiText.sources}</h4>
+              <h4 className="text-xs font-semibold text-[#6E6E73] uppercase tracking-wider">{uiText.sources}</h4>
               <ul className="mt-2 space-y-1">
                 {item.sources.map((source, i) => (
                   <li key={i} className="flex items-center">
-                    <LinkIcon className="w-3 h-3 mr-2 text-gray-500" />
-                    <a href={source.uri} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline truncate">
+                    <LinkIcon className="w-3 h-3 mr-2 text-[#86868B]" />
+                    <a href={source.uri} target="_blank" rel="noopener noreferrer" className="text-xs text-[#0066CC] hover:underline truncate">
                       {source.title || source.uri}
                     </a>
                   </li>
@@ -218,14 +218,14 @@ const ConclusionSection: React.FC<{ title: string; data: { summary: string; evid
       Array.isArray(data?.evidence) ? data.evidence.map(e => String(e || '')) : []
     );
     return (
-        <div className="bg-gray-800/50 p-4 rounded-lg">
-            <h4 className="text-lg font-semibold text-gray-100 flex items-center gap-2"><Icon className="w-5 h-5 text-blue-400" /> {title}</h4>
-            <div className="mt-2 prose prose-invert prose-sm max-w-none text-gray-300">
+        <div className="bg-[#F5F5F7] p-4 rounded-lg">
+            <h4 className="text-lg font-semibold text-[#1D1D1F] flex items-center gap-2"><Icon className="w-5 h-5 text-[#0066CC]" /> {title}</h4>
+            <div className="mt-2 prose prose-slate prose-sm max-w-none text-[#3A3A3C]">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{normalizeDisplayText(data.summary)}</ReactMarkdown>
             </div>
             <details className="mt-3 text-xs">
-                <summary className="cursor-pointer font-medium text-gray-400 hover:text-gray-200">{uiText.conclusion.evidence}</summary>
-                <ul className="mt-2 pl-5 list-disc space-y-1 text-gray-400">
+                <summary className="cursor-pointer font-medium text-[#6E6E73] hover:text-[#1D1D1F]">{uiText.conclusion.evidence}</summary>
+                <ul className="mt-2 pl-5 list-disc space-y-1 text-[#6E6E73]">
                     {evidenceList.map((e, i) => <li key={i}>{normalizeDisplayText(e)}</li>)}
                 </ul>
             </details>
@@ -272,22 +272,22 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
     : [];
 
   const getRatingTextColor = (category: ReturnType<typeof classifyConclusion>): string => {
-    if (category === 'sell') return 'text-red-400';
+    if (category === 'sell') return 'text-[#D93025]';
     if (category === 'strong_buy' || category === 'buy' || category === 'overweight') {
-      return 'text-green-400';
+      return 'text-[#0E9F6E]';
     }
-    return 'text-blue-300';
+    return 'text-[#0066CC]';
   };
 
   const renderOverallConclusion = (text: string, conclusionForRating?: typeof finalConclusion) => {
     const normalized = normalizeDisplayText(text);
-    if (!normalized) return <p className="text-gray-400">N/A</p>;
+    if (!normalized) return <p className="text-[#6E6E73]">N/A</p>;
 
     const ratingCategory = classifyConclusion(
       extractOfficialRating(conclusionForRating ?? text) || text
     );
     const ratingColor = getRatingTextColor(ratingCategory);
-    const bodyColor = 'text-blue-300';
+    const bodyColor = 'text-[#0066CC]';
 
     const leadMatch = normalized.match(/^(.+?[。.!？?])\s*(.*)$/s);
     if (!leadMatch) {
@@ -334,12 +334,12 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
   }
 
   const getChangeColor = (changeStr?: string) => {
-    if (!changeStr) return 'text-gray-400';
+    if (!changeStr) return 'text-[#6E6E73]';
     const change = parseFloat(changeStr);
-    if (isNaN(change)) return 'text-gray-400';
-    if (change > 0) return 'text-green-400';
-    if (change < 0) return 'text-red-400';
-    return 'text-gray-400';
+    if (isNaN(change)) return 'text-[#6E6E73]';
+    if (change > 0) return 'text-[#0E9F6E]';
+    if (change < 0) return 'text-[#D93025]';
+    return 'text-[#6E6E73]';
   };
 
   const formatMetricNumber = (value?: string) => {
@@ -391,8 +391,8 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
   const livePrice = tracking?.currentPrice || profile.currentPrice;
 
   const followUpBanner = canFollowUp && onFollowUp ? (
-    <div className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-amber-200">
+    <div className="rounded-lg border border-amber-700/40 bg-[#FEF4E6] p-4 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-[#B45309]">
         {language === 'cn'
           ? '股价与市场环境可能已变化，可基于上次报告发起跟进分析。'
           : 'Price and market context may have changed. Start a follow-up from the prior report.'}
@@ -438,13 +438,13 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
   return (
     <div className="space-y-8 fade-in">
       {status === 'awaiting_user' && onStartAnalysis && (
-        <div className="rounded-lg border border-blue-700/40 bg-blue-950/20 p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-blue-200">{uiText.startCandidateAnalysisHint}</p>
+        <div className="rounded-lg border border-blue-700/40 bg-[#EBF3FF] p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#0066CC]">{uiText.startCandidateAnalysisHint}</p>
           <button
             type="button"
             onClick={handleStartAnalysis}
             disabled={isLaunching}
-            className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold disabled:opacity-70 disabled:cursor-not-allowed inline-flex items-center gap-2"
+            className="px-4 py-2 rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-semibold disabled:opacity-70 disabled:cursor-not-allowed inline-flex items-center gap-2"
           >
             {isLaunching && <span className="spinner w-4 h-4" aria-hidden="true" />}
             {isLaunching ? uiText.candidateAnalyzing : uiText.startCandidateAnalysis}
@@ -453,8 +453,8 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
       )}
 
       {status === 'error' && onStartAnalysis && (
-        <div className="rounded-lg border border-red-700/40 bg-red-950/20 p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-red-200">
+        <div className="rounded-lg border border-red-700/40 bg-[#FDECEB] p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#D93025]">
             {companyError ||
               (language === 'cn' ? '候选公司分析失败，可重试。' : 'Candidate analysis failed. You can retry.')}
           </p>
@@ -462,7 +462,7 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
             type="button"
             onClick={handleStartAnalysis}
             disabled={isLaunching}
-            className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold disabled:opacity-70 disabled:cursor-not-allowed inline-flex items-center gap-2"
+            className="px-4 py-2 rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-semibold disabled:opacity-70 disabled:cursor-not-allowed inline-flex items-center gap-2"
           >
             {isLaunching && <span className="spinner w-4 h-4" aria-hidden="true" />}
             {isLaunching
@@ -475,40 +475,40 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
       )}
 
       {isCandidateRunning && (
-        <div className="text-center py-8 bg-gray-800/40 rounded-lg border border-gray-700">
+        <div className="text-center py-8 bg-[#F5F5F7] rounded-lg border border-slate-900/10">
           <div className="spinner w-8 h-8 mx-auto"></div>
-          <p className="mt-2 text-gray-400">
+          <p className="mt-2 text-[#6E6E73]">
             {language === 'cn' ? '正在分析候选公司…' : 'Analyzing candidate company…'}
           </p>
         </div>
       )}
 
       {comparisonBaseline && (
-        <section className="rounded-lg border border-blue-800/40 bg-blue-950/10 p-4 text-sm">
-          <p className="text-blue-300 font-semibold">
+        <section className="rounded-lg border border-blue-800/40 bg-[#EBF3FF] p-4 text-sm">
+          <p className="text-[#0066CC] font-semibold">
             {comparisonMode === 'previous' ? uiText.compareVsPrevious : uiText.compareVsInitial}
           </p>
-          <p className="text-[11px] text-gray-500 mt-1">
+          <p className="text-[11px] text-[#86868B] mt-1">
             {uiText.compareBaselineDate}: {formatFollowUpDate(comparisonBaseline.analysisDate, language)}
           </p>
           <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
-              <p className="text-gray-500">{uiText.followUpPriorPrice}</p>
-              <p className="text-gray-200">{comparisonBaseline.price}</p>
+              <p className="text-[#86868B]">{uiText.followUpPriorPrice}</p>
+              <p className="text-[#1D1D1F]">{comparisonBaseline.price}</p>
             </div>
             <div>
-              <p className="text-gray-500">{uiText.followUpCurrentPrice}</p>
-              <p className="text-gray-200">{profile.currentPrice}</p>
+              <p className="text-[#86868B]">{uiText.followUpCurrentPrice}</p>
+              <p className="text-[#1D1D1F]">{profile.currentPrice}</p>
             </div>
             <div>
-              <p className="text-gray-500">{uiText.followUpPriceChange}</p>
+              <p className="text-[#86868B]">{uiText.followUpPriceChange}</p>
               <p
                 className={
                   priceChange?.startsWith('+')
-                    ? 'text-green-400'
+                    ? 'text-[#0E9F6E]'
                     : priceChange?.startsWith('-')
-                      ? 'text-red-400'
-                      : 'text-gray-300'
+                      ? 'text-[#D93025]'
+                      : 'text-[#3A3A3C]'
                 }
               >
                 {priceChange || '—'}
@@ -516,7 +516,7 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
             </div>
           </div>
           {comparisonBaseline.overallConclusion && (
-            <p className="mt-2 text-xs text-gray-400 line-clamp-2">
+            <p className="mt-2 text-xs text-[#6E6E73] line-clamp-2">
               {uiText.followUpPriorConclusion}: {comparisonBaseline.overallConclusion}
             </p>
           )}
@@ -537,73 +537,73 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
         />
       )}
 
-      <section className="bg-gray-800 p-6 rounded-lg shadow-lg">
-        <h3 className="text-xl font-bold text-white mb-4">{uiText.companyProfile}</h3>
+      <section className="bg-[#F5F5F7] p-6 rounded-lg shadow-lg">
+        <h3 className="text-xl font-bold text-[#1D1D1F] mb-4">{uiText.companyProfile}</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           <div className="md:col-span-1">
-              <p className="text-gray-400">{profile.name}</p>
-              <p className="text-lg font-semibold text-white">{profile.ticker} ({profile.exchange})</p>
+              <p className="text-[#6E6E73]">{profile.name}</p>
+              <p className="text-lg font-semibold text-[#1D1D1F]">{profile.ticker} ({profile.exchange})</p>
               {displayQuickTake && (
-                <p className="mt-4 text-sm leading-6 text-gray-300">
+                <p className="mt-4 text-sm leading-6 text-[#3A3A3C]">
                   {displayQuickTake}
                 </p>
               )}
           </div>
           <div className="md:col-span-2 grid grid-cols-2 lg:grid-cols-3 gap-3">
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400 flex items-center gap-1"><CurrencyDollarIcon className="w-4 h-4"/> {uiText.currentPrice}</p>
-                  <p className="text-lg font-semibold text-white">
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73] flex items-center gap-1"><CurrencyDollarIcon className="w-4 h-4"/> {uiText.currentPrice}</p>
+                  <p className="text-lg font-semibold text-[#1D1D1F]">
                     {formatDisplayPrice(livePrice, profile.exchange)}
                     {isRefreshing && !tracking?.currentPrice && (
-                      <span className="ml-1 text-[10px] text-gray-500 font-normal">
+                      <span className="ml-1 text-[10px] text-[#86868B] font-normal">
                         {language === 'cn' ? '更新中…' : 'updating…'}
                       </span>
                     )}
                   </p>
               </div>
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400">{uiText.dayChangePct}</p>
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73]">{uiText.dayChangePct}</p>
                   <p className={`text-lg font-semibold ${getChangeColor(profile.dayChangePct)}`}>{profile.dayChangePct || 'N/A'}</p>
               </div>
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400">{uiText.high52w}/{uiText.low52w}</p>
-                  <p className="text-lg font-semibold text-white">
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73]">{uiText.high52w}/{uiText.low52w}</p>
+                  <p className="text-lg font-semibold text-[#1D1D1F]">
                     {formatPrice(profile.high52w || '')} / {formatPrice(profile.low52w || '')}
                   </p>
               </div>
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400">{uiText.peTtm}</p>
-                  <p className="text-lg font-semibold text-white">{formatPe(profile.peTtm)}</p>
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73]">{uiText.peTtm}</p>
+                  <p className="text-lg font-semibold text-[#1D1D1F]">{formatPe(profile.peTtm)}</p>
               </div>
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400">{uiText.marketCap}</p>
-                  <p className="text-lg font-semibold text-white">{formatMarketCapDisplay(displayCaps.total, profile.exchange, profile.currency)}</p>
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73]">{uiText.marketCap}</p>
+                  <p className="text-lg font-semibold text-[#1D1D1F]">{formatMarketCapDisplay(displayCaps.total, profile.exchange, profile.currency)}</p>
               </div>
-              <div className="rounded-md bg-gray-900/40 p-3 min-h-[84px] flex flex-col justify-between">
-                  <p className="text-gray-400">{uiText.floatMarketCap}</p>
-                  <p className="text-lg font-semibold text-white">{formatMarketCapDisplay(displayCaps.float, profile.exchange, profile.currency)}</p>
+              <div className="rounded-md bg-white p-3 min-h-[84px] flex flex-col justify-between">
+                  <p className="text-[#6E6E73]">{uiText.floatMarketCap}</p>
+                  <p className="text-lg font-semibold text-[#1D1D1F]">{formatMarketCapDisplay(displayCaps.float, profile.exchange, profile.currency)}</p>
               </div>
           </div>
         </div>
       </section>
 
       {qna.length > 0 && (
-        <section className="bg-gray-800/60 p-4 rounded-lg border border-blue-900/60">
-          <h3 className="text-sm font-semibold text-blue-300 mb-2">{uiText.freshnessAuditTitle}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-300">
-            <p>{uiText.freshnessLatestPeriod}: <span className="text-gray-100">{freshnessAudit.latestLabel}</span></p>
-            <p>{uiText.freshnessRecentCoverage}: <span className="text-gray-100">{freshnessAudit.recentCoverage}</span></p>
-            <p>{uiText.freshnessLatestQuarter}: <span className={freshnessAudit.hasLatestQuarter ? 'text-green-300' : 'text-yellow-300'}>{freshnessAudit.hasLatestQuarter ? yesLabel : noLabel}</span> <span className="text-gray-400">({freshnessAudit.latestQuarterLabel})</span></p>
-            <p>{uiText.freshnessLatestAnnual}: <span className={freshnessAudit.hasLatestAnnual ? 'text-green-300' : 'text-yellow-300'}>{freshnessAudit.hasLatestAnnual ? yesLabel : noLabel}</span> <span className="text-gray-400">({freshnessAudit.latestAnnualLabel})</span></p>
-            <p>{uiText.freshnessFallbackCount}: <span className={freshnessAudit.fallbackCount > 0 ? 'text-yellow-300' : 'text-green-300'}>{freshnessAudit.fallbackCount}</span></p>
+        <section className="bg-[#F5F5F7] p-4 rounded-lg border border-blue-900/60">
+          <h3 className="text-sm font-semibold text-[#0066CC] mb-2">{uiText.freshnessAuditTitle}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-[#3A3A3C]">
+            <p>{uiText.freshnessLatestPeriod}: <span className="text-[#1D1D1F]">{freshnessAudit.latestLabel}</span></p>
+            <p>{uiText.freshnessRecentCoverage}: <span className="text-[#1D1D1F]">{freshnessAudit.recentCoverage}</span></p>
+            <p>{uiText.freshnessLatestQuarter}: <span className={freshnessAudit.hasLatestQuarter ? 'text-[#0E9F6E]' : 'text-yellow-300'}>{freshnessAudit.hasLatestQuarter ? yesLabel : noLabel}</span> <span className="text-[#6E6E73]">({freshnessAudit.latestQuarterLabel})</span></p>
+            <p>{uiText.freshnessLatestAnnual}: <span className={freshnessAudit.hasLatestAnnual ? 'text-[#0E9F6E]' : 'text-yellow-300'}>{freshnessAudit.hasLatestAnnual ? yesLabel : noLabel}</span> <span className="text-[#6E6E73]">({freshnessAudit.latestAnnualLabel})</span></p>
+            <p>{uiText.freshnessFallbackCount}: <span className={freshnessAudit.fallbackCount > 0 ? 'text-yellow-300' : 'text-[#0E9F6E]'}>{freshnessAudit.fallbackCount}</span></p>
           </div>
         </section>
       )}
 
       {finalConclusion && (
-        <section className="bg-gray-800 p-6 rounded-lg shadow-lg">
-            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                <StarIcon className="w-6 h-6 text-amber-400" /> {uiText.finalConclusion}
+        <section className="bg-[#F5F5F7] p-6 rounded-lg shadow-lg">
+            <h3 className="text-xl font-bold text-[#1D1D1F] mb-4 flex items-center gap-2">
+                <StarIcon className="w-6 h-6 text-[#B45309]" /> {uiText.finalConclusion}
             </h3>
             {finalConclusion.decision && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -625,8 +625,8 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
                 {finalConclusion.decision.gap_assessment && (
                   <span className={`px-2.5 py-1 rounded border text-sm ${
                     finalConclusion.decision.gap_assessment === 'Limited'
-                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                      : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                      ? 'border-amber-500/40 bg-amber-500/10 text-[#B45309]'
+                      : 'border-emerald-500/40 bg-emerald-500/10 text-[#0E9F6E]'
                   }`}>
                     {finalConclusion.decision.gap_assessment === 'Limited'
                       ? uiText.finalConclusionGapLimited
@@ -636,29 +636,29 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
               </div>
             )}
             {finalConclusion.decision?.thesis_invalidation && (
-              <p className="mb-4 text-sm text-gray-400">
-                <span className="text-gray-500">{uiText.finalConclusionInvalidation}: </span>
+              <p className="mb-4 text-sm text-[#6E6E73]">
+                <span className="text-[#86868B]">{uiText.finalConclusionInvalidation}: </span>
                 {normalizeDisplayText(finalConclusion.decision.thesis_invalidation)}
               </p>
             )}
-            <div className="mb-5 rounded-lg border border-blue-500/35 bg-blue-950/45 p-5 shadow-inner">
+            <div className="mb-5 rounded-lg border border-blue-500/35 bg-[#EBF3FF] p-5 shadow-inner">
               {renderOverallConclusion(finalConclusion.overall_conclusion, finalConclusion)}
             </div>
             {finalConclusion.vs_prior && (
-              <div className="mb-4 rounded-md bg-gray-900/50 p-3 text-sm space-y-2">
+              <div className="mb-4 rounded-md bg-white p-3 text-sm space-y-2">
                 {finalConclusion.vs_prior.prior_overall_conclusion && (
-                  <p className="text-gray-400">
+                  <p className="text-[#6E6E73]">
                     {uiText.followUpPriorConclusion}:{' '}
-                    <span className="text-gray-200">{normalizeDisplayText(finalConclusion.vs_prior.prior_overall_conclusion)}</span>
+                    <span className="text-[#1D1D1F]">{normalizeDisplayText(finalConclusion.vs_prior.prior_overall_conclusion)}</span>
                   </p>
                 )}
                 {finalConclusion.vs_prior.rating_change && (
                   <p className={
                     finalConclusion.vs_prior.rating_change === 'upgrade'
-                      ? 'text-green-400'
+                      ? 'text-[#0E9F6E]'
                       : finalConclusion.vs_prior.rating_change === 'downgrade'
-                        ? 'text-red-400'
-                        : 'text-gray-300'
+                        ? 'text-[#D93025]'
+                        : 'text-[#3A3A3C]'
                   }>
                     {finalConclusion.vs_prior.rating_change === 'upgrade'
                       ? uiText.followUpRatingUpgrade
@@ -668,12 +668,12 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
                   </p>
                 )}
                 {finalConclusion.vs_prior.change_summary && (
-                  <p className="text-gray-300">{normalizeDisplayText(finalConclusion.vs_prior.change_summary)}</p>
+                  <p className="text-[#3A3A3C]">{normalizeDisplayText(finalConclusion.vs_prior.change_summary)}</p>
                 )}
               </div>
             )}
             <div className="space-y-5">
-                <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+                <h4 className="text-sm font-semibold uppercase tracking-wide text-[#6E6E73]">
                   {uiText.finalConclusionKeyArguments}
                 </h4>
                 {finalBulletPoints.map((point, index) => {
@@ -683,7 +683,7 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
                     return (
                     <div key={index} className="border-l-4 border-blue-500/80 pl-4">
                         <p className="text-base font-semibold text-gray-50">{normalizeDisplayText(point?.argument) || '-'}</p>
-                        <ul className="mt-2 pl-5 list-disc space-y-1.5 text-gray-300 text-sm leading-relaxed">
+                        <ul className="mt-2 pl-5 list-disc space-y-1.5 text-[#3A3A3C] text-sm leading-relaxed">
                             {evidenceList.map((e, i) => <li key={i}>{normalizeDisplayText(e)}</li>)}
                         </ul>
                     </div>
@@ -696,7 +696,7 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
 
       {conclusion && (
         <section>
-          <h3 className="text-xl font-bold text-white mb-4">{uiText.investmentThesis}</h3>
+          <h3 className="text-xl font-bold text-[#1D1D1F] mb-4">{uiText.investmentThesis}</h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {conclusionSections.filter(s => s && s.data).map(section => (
                 <ConclusionSection key={section.title} title={section.title} data={section.data} language={language} />
@@ -707,8 +707,8 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
 
       {qna.length > 0 && (
         <section>
-          <h3 className="text-xl font-bold text-white mb-4">{uiText.detailedAnalysis}</h3>
-          <div className="bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+          <h3 className="text-xl font-bold text-[#1D1D1F] mb-4">{uiText.detailedAnalysis}</h3>
+          <div className="bg-[#F5F5F7] rounded-lg shadow-lg overflow-hidden">
             {qna.map((item, index) => (
               <AccordionItem key={index} item={item} language={language} />
             ))}
@@ -725,7 +725,7 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
         status !== 'error' && (
         <div className="text-center py-8">
           <div className="spinner w-8 h-8 mx-auto"></div>
-          <p className="mt-2 text-gray-400">Fetching detailed analysis...</p>
+          <p className="mt-2 text-[#6E6E73]">Fetching detailed analysis...</p>
         </div>
       )}
 
@@ -750,9 +750,9 @@ export const CompanyReport: React.FC<CompanyReportProps> = ({
       )}
 
       {status === 'complete' && qna.length === 0 && (conclusion || finalConclusion) && isLoadingDetails && (
-        <div className="text-center py-8 border border-blue-500/30 bg-blue-950/20 rounded-lg">
+        <div className="text-center py-8 border border-blue-500/30 bg-[#EBF3FF] rounded-lg">
           <div className="spinner w-8 h-8 mx-auto"></div>
-          <p className="mt-2 text-blue-200 text-sm">
+          <p className="mt-2 text-[#0066CC] text-sm">
             {language === 'cn' ? '正在加载问答详情…' : 'Loading Q&A details…'}
           </p>
         </div>

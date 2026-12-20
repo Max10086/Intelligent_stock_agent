@@ -31,7 +31,7 @@ export const ConsensusSectorBarChart: React.FC<ConsensusSectorBarChartProps> = (
         : -Math.abs(sector.netMarketValueDeltaUsd)
     );
     const colors = ranked.map(sector =>
-      sector.direction === 'BUY' ? '#10b981' : '#ef4444'
+      sector.direction === 'BUY' ? '#0E9F6E' : '#D93025'
     );
 
     const maxAbs = Math.max(...values.map(Math.abs), 1);
@@ -41,9 +41,9 @@ export const ConsensusSectorBarChart: React.FC<ConsensusSectorBarChartProps> = (
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: 'rgba(17,24,39,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'rgba(255,255,255,0.96)',
+        borderColor: 'rgba(15,23,42,0.12)',
+        textStyle: { color: '#1D1D1F', fontSize: 12 },
         formatter: (params: Array<{ dataIndex: number; value: number }>) => {
           const index = params[0]?.dataIndex ?? 0;
           const sector = ranked[index];
@@ -61,12 +61,12 @@ export const ConsensusSectorBarChart: React.FC<ConsensusSectorBarChartProps> = (
         type: 'value',
         min: -maxAbs * 1.1,
         max: maxAbs * 1.1,
-        axisLine: { lineStyle: { color: '#374151' } },
+        axisLine: { lineStyle: { color: 'rgba(15,23,42,0.14)' } },
         axisLabel: {
-          color: '#9ca3af',
+          color: '#6E6E73',
           formatter: (value: number) => formatUsdCompact(Math.abs(value)),
         },
-        splitLine: { lineStyle: { color: '#1f2937', type: 'dashed' } },
+        splitLine: { lineStyle: { color: 'rgba(15,23,42,0.07)', type: 'dashed' } },
       },
       yAxis: {
         type: 'category',
@@ -75,7 +75,7 @@ export const ConsensusSectorBarChart: React.FC<ConsensusSectorBarChartProps> = (
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
-          color: '#e5e7eb',
+          color: '#1D1D1F',
           fontSize: 12,
           width: 108,
           overflow: 'truncate',

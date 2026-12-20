@@ -98,9 +98,9 @@ export const ConsensusStockBubbleChart: React.FC<ConsensusStockBubbleChartProps>
         value: [item.x, item.y, item.sizePx, item.score],
         symbolSize: item.sizePx,
         itemStyle: {
-          color: isBuy ? '#10b981' : '#ef4444',
-          opacity: isCluster ? 0.72 : 0.9,
-          borderColor: isCluster ? '#fbbf24' : isBuy ? '#34d399' : '#f87171',
+          color: isBuy ? '#0E9F6E' : '#D93025',
+          opacity: isCluster ? 0.78 : 0.9,
+          borderColor: isCluster ? '#B45309' : isBuy ? '#0E9F6E' : '#D93025',
           borderWidth: isCluster ? 2 : 1,
           borderType: (isCluster ? 'dashed' : 'solid') as 'dashed' | 'solid',
         },
@@ -112,13 +112,13 @@ export const ConsensusStockBubbleChart: React.FC<ConsensusStockBubbleChartProps>
           formatter: isCluster
             ? `{count|×${item.cluster?.stocks.length ?? 0}}`
             : item.stock.ticker,
-          color: '#f3f4f6',
+          color: '#FFFFFF',
           fontSize: isCluster ? 13 : 12,
           fontWeight: 600,
           rich: isCluster
             ? {
                 count: {
-                  color: '#fde68a',
+                  color: '#FFFFFF',
                   fontSize: 13,
                   fontWeight: 700,
                 },
@@ -174,34 +174,34 @@ export const ConsensusStockBubbleChart: React.FC<ConsensusStockBubbleChartProps>
       grid,
       tooltip: {
         trigger: 'item',
-        backgroundColor: 'rgba(17,24,39,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'rgba(255,255,255,0.96)',
+        borderColor: 'rgba(15,23,42,0.12)',
+        textStyle: { color: '#1D1D1F', fontSize: 12 },
         formatter: formatTooltip,
       },
       xAxis: {
         name: 'Institutions',
         nameLocation: 'middle',
         nameGap: 28,
-        nameTextStyle: { color: '#9ca3af', fontSize: 11 },
+        nameTextStyle: { color: '#6E6E73', fontSize: 11 },
         min: 1.5,
         max: maxInstitutions + 0.5,
         interval: 1,
-        axisLine: { lineStyle: { color: '#374151' } },
-        axisLabel: { color: '#9ca3af' },
-        splitLine: { lineStyle: { color: '#1f2937', type: 'dashed' } },
+        axisLine: { lineStyle: { color: 'rgba(15,23,42,0.14)' } },
+        axisLabel: { color: '#6E6E73' },
+        splitLine: { lineStyle: { color: 'rgba(15,23,42,0.07)', type: 'dashed' } },
       },
       yAxis: {
         name: 'Net $ change',
         min: yMin,
         max: yMax,
-        nameTextStyle: { color: '#9ca3af', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#374151' } },
+        nameTextStyle: { color: '#6E6E73', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'rgba(15,23,42,0.14)' } },
         axisLabel: {
-          color: '#9ca3af',
+          color: '#6E6E73',
           formatter: (value: number) => formatUsdCompact(value),
         },
-        splitLine: { lineStyle: { color: '#1f2937', type: 'dashed' } },
+        splitLine: { lineStyle: { color: 'rgba(15,23,42,0.07)', type: 'dashed' } },
       },
       series: [
         {
@@ -210,7 +210,7 @@ export const ConsensusStockBubbleChart: React.FC<ConsensusStockBubbleChartProps>
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { color: '#4b5563', type: 'dashed', width: 1 },
+            lineStyle: { color: 'rgba(15,23,42,0.2)', type: 'dashed', width: 1 },
             data: [{ yAxis: 0 }],
             label: { show: false },
           },

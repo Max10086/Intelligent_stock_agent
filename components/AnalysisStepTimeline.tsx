@@ -17,7 +17,7 @@ export const AnalysisStepTimeline: React.FC<AnalysisStepTimelineProps> = ({
 }) => {
   if (!stepLogs.length) {
     return (
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-[#86868B]">
         {language === 'cn' ? '暂无步骤耗时记录。' : 'No step timing recorded yet.'}
       </p>
     );
@@ -28,7 +28,7 @@ export const AnalysisStepTimeline: React.FC<AnalysisStepTimelineProps> = ({
 
   return (
     <div className="space-y-6">
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-[#6E6E73]">
         {language === 'cn'
           ? `总耗时 ${formatStepDuration(grandTotal, language)} · ${stepLogs.length} 个步骤`
           : `Total ${formatStepDuration(grandTotal, language)} · ${stepLogs.length} steps`}
@@ -37,10 +37,10 @@ export const AnalysisStepTimeline: React.FC<AnalysisStepTimelineProps> = ({
       {groups.map(group => {
         const groupTotal = sumStepDuration(group.logs);
         return (
-          <div key={group.companyId} className="rounded-lg border border-gray-700 bg-gray-900/40 p-4">
+          <div key={group.companyId} className="rounded-lg border border-slate-900/10 bg-white p-4">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-gray-100">{group.companyName}</h4>
-              <span className="text-xs text-blue-300">
+              <h4 className="text-sm font-semibold text-[#1D1D1F]">{group.companyName}</h4>
+              <span className="text-xs text-[#0066CC]">
                 {formatStepDuration(groupTotal, language)}
               </span>
             </div>
@@ -56,12 +56,12 @@ export const AnalysisStepTimeline: React.FC<AnalysisStepTimelineProps> = ({
                   </div>
                   <div className="flex-1 pb-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-sm text-gray-200">{log.label}</span>
-                      <span className="text-xs font-mono text-amber-300">
+                      <span className="text-sm text-[#1D1D1F]">{log.label}</span>
+                      <span className="text-xs font-mono text-[#B45309]">
                         {formatStepDuration(log.durationMs, language)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-[11px] text-[#86868B] mt-0.5">
                       {new Date(log.startedAt).toLocaleTimeString()} →{' '}
                       {new Date(log.endedAt).toLocaleTimeString()}
                     </p>

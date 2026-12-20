@@ -94,13 +94,13 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
 
   if (analysisState.status === 'error' && !analysisState.focusCompany) {
     return (
-      <div className="text-center p-8 bg-red-900/20 border border-red-500 rounded-lg">
-        <h3 className="text-2xl font-bold text-red-400">{uiText.errorTitle}</h3>
-        <p className="mt-2 text-red-300">{analysisState.error}</p>
+      <div className="text-center p-8 bg-[#FDECEB] border border-red-500 rounded-lg">
+        <h3 className="text-2xl font-bold text-[#D93025]">{uiText.errorTitle}</h3>
+        <p className="mt-2 text-[#D93025]">{analysisState.error}</p>
         {onRetry && (
           <button
             onClick={onRetry}
-            className="mt-4 px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
+            className="mt-4 px-4 py-2 rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-medium"
           >
             {language === 'cn' ? '从中断点继续' : 'Resume From Interruption'}
           </button>
@@ -128,8 +128,8 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
   return (
     <div className="fade-in">
       {analysisState.status === 'partial' && (
-        <div className="mb-4 p-4 bg-green-900/20 border border-green-600/40 rounded-lg">
-          <p className="text-sm text-green-200">
+        <div className="mb-4 p-4 bg-[#E8F7F0] border border-green-600/40 rounded-lg">
+          <p className="text-sm text-[#0E9F6E]">
             {language === 'cn'
               ? '核心公司已分析完成并已保存。候选公司仅在您点击「开始分析」后才会消耗 Token。'
               : 'Focus company is complete and saved. Candidates run only when you click Start Analysis.'}
@@ -149,7 +149,7 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
           {onRetry && (
             <button
               onClick={onRetry}
-              className="mt-3 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
+              className="mt-3 px-3 py-1.5 rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-medium"
             >
               {language === 'cn' ? '补全未完成部分' : 'Complete Missing Sections'}
             </button>
@@ -157,10 +157,10 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
         </div>
       )}
       {analysisState.status === 'error' && analysisState.error && (
-        <div className="mb-4 p-4 bg-red-900/20 border border-red-500 rounded-lg">
-          <h3 className="text-lg font-bold text-red-400">{uiText.errorTitle}</h3>
-          <p className="mt-1 text-red-300 text-sm">{analysisState.error}</p>
-          <p className="mt-1 text-xs text-gray-400">
+        <div className="mb-4 p-4 bg-[#FDECEB] border border-red-500 rounded-lg">
+          <h3 className="text-lg font-bold text-[#D93025]">{uiText.errorTitle}</h3>
+          <p className="mt-1 text-[#D93025] text-sm">{analysisState.error}</p>
+          <p className="mt-1 text-xs text-[#6E6E73]">
             {language === 'cn'
               ? '已保留当前已生成内容，可继续查看并从此状态重试。'
               : 'Generated content is preserved. You can review it and retry from here.'}
@@ -168,7 +168,7 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
           {onRetry && (
             <button
               onClick={onRetry}
-              className="mt-3 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
+              className="mt-3 px-3 py-1.5 rounded-md bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-medium"
             >
               {language === 'cn' ? '从中断点继续' : 'Resume From Interruption'}
             </button>
@@ -210,13 +210,13 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
       )}
 
       {reportTimestamp && (
-        <div className="mt-3 text-right text-xs text-gray-400">
+        <div className="mt-3 text-right text-xs text-[#6E6E73]">
           {uiText.reportGeneratedAt}: {reportTimestamp}
         </div>
       )}
 
       <div className="mt-8">
-        <div className="border-b border-gray-700">
+        <div className="border-b border-slate-900/10">
           <nav className="-mb-px flex space-x-6" aria-label="Tabs">
             {allCompanies.map((company, index) => (
               <button
@@ -224,12 +224,12 @@ export const AnalysisComponent: React.FC<AnalysisComponentProps> = ({
                 onClick={() => setActiveTab(company.id)}
                 className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === company.id
-                    ? 'border-blue-500 text-blue-400'
-                    : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'
+                    ? 'border-blue-500 text-[#0066CC]'
+                    : 'border-transparent text-[#6E6E73] hover:text-[#1D1D1F] hover:border-gray-500'
                 }`}
               >
                 {index === 0 ? uiText.focusCompany : `${uiText.candidateCompany} ${index}`}
-                <span className="block text-xs text-gray-500">{company.profile.name}</span>
+                <span className="block text-xs text-[#86868B]">{company.profile.name}</span>
               </button>
             ))}
           </nav>
