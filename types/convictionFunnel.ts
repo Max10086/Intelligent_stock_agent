@@ -311,6 +311,7 @@ export interface IngestCommentaryResponse {
   insight: ReadingInsightCard;
   crossMatches: IngestCrossMatchItem[];
   extractionMode: 'LLM' | 'HEURISTIC';
+  extractionWarning?: string;
 }
 
 export interface PatrolSourcesResponse {

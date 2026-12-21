@@ -162,15 +162,44 @@ export const IngestCommentaryModal: React.FC<IngestCommentaryModalProps> = ({
 
         {result ? (
           <div className="p-5 space-y-4">
-            <div className="rounded-xl bg-[#E8F5EE] border border-[#0E9F6E]/25 p-4">
+            <div
+              className={`rounded-xl border p-4 ${
+                result.extractionMode === 'HEURISTIC'
+                  ? 'bg-[#FFF8EB] border-[#F59E0B]/35'
+                  : 'bg-[#E8F5EE] border-[#0E9F6E]/25'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-[#065F46]">
-                  {isCn ? '已完成提炼并同步刷新信念漏斗' : 'Extracted & Synced to Funnel'}
+                <span
+                  className={`text-[13px] font-semibold ${
+                    result.extractionMode === 'HEURISTIC'
+                      ? 'text-[#B45309]'
+                      : 'text-[#065F46]'
+                  }`}
+                >
+                  {result.extractionMode === 'HEURISTIC'
+                    ? isCn
+                      ? '已降级为本地规则摘要（AI 提炼未成功）'
+                      : 'Fallback to Heuristic Summary (LLM Unavailable)'
+                    : isCn
+                      ? '已完成 AI 精读提炼并同步刷新信念漏斗'
+                      : 'AI Extracted & Synced to Funnel'}
                 </span>
-                <span className="text-[11px] font-medium text-[#0E9F6E]">
+                <span
+                  className={`text-[11px] font-medium ${
+                    result.extractionMode === 'HEURISTIC'
+                      ? 'text-[#B45309]'
+                      : 'text-[#0E9F6E]'
+                  }`}
+                >
                   {result.insight.sourceName}
                 </span>
               </div>
+              {result.extractionMode === 'HEURISTIC' && result.extractionWarning && (
+                <div className="mt-1.5 text-[11px] text-[#92400E] leading-relaxed">
+                  {result.extractionWarning}
+                </div>
+              )}
               <div className="text-[14px] font-semibold text-[#1D1D1F] mt-1.5">
                 {result.insight.title}
               </div>

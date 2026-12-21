@@ -714,6 +714,86 @@ const fetchReadableWebPage = async (
   };
 };
 
+const cleanExtractedPdfText = (raw: string): string => {
+  const normalized = raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\uFFFD/g, '-') // common hyphen ligature replacement artifact in pdftotext
+    .replace(/\f/g, '\n\n');
+
+  const rawLines = normalized.split('\n');
+
+  // Count repeated short header/footer lines (e.g. browser print-to-PDF running headers)
+  const lineFreq = new Map<string, number>();
+  for (const line of rawLines) {
+    const trimmed = line.trim();
+    if (trimmed.length >= 6 && trimmed.length <= 110) {
+      lineFreq.set(trimmed, (lineFreq.get(trimmed) || 0) + 1);
+    }
+  }
+
+  const isPrintNoiseLine = (trimmed: string): boolean => {
+    if (!trimmed) return false;
+    // Print timestamp like "2026/12/20 04:07" or "12/20/2026, 4:07 AM"
+    if (/^\d{2,4}[/-]\d{1,2}[/-]\d{2,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)?$/i.test(trimmed)) {
+      return true;
+    }
+    // Page fraction like "1/4", "Page 2 of 10", "- 3 -"
+    if (/^(?:page\s*)?\d+\s*(?:\/|of)\s*\d+$/i.test(trimmed) || /^[-–—\s]*\d{1,3}[-–—\s]*$/.test(trimmed)) {
+      return true;
+    }
+    // Standalone URL line (http(s)://... or domain.com/path/...)
+    if (/^(?:https?:\/\/|www\.)\S+$/i.test(trimmed)) return true;
+    if (/^[a-z0-9.-]+\.(?:com|org|net|io|co|uk|edu|gov)\/\S+$/i.test(trimmed)) return true;
+    return false;
+  };
+
+  // Strip noise lines and keep only the FIRST occurrence of repeated running headers
+  const seenRepeated = new Set<string>();
+  const filteredLines: string[] = [];
+  for (const line of rawLines) {
+    const trimmed = line.trim();
+    if (isPrintNoiseLine(trimmed)) continue;
+    const freq = lineFreq.get(trimmed) || 0;
+    if (freq >= 3 && trimmed.length <= 100 && !/[。！？.!?]$/.test(trimmed)) {
+      if (seenRepeated.has(trimmed)) continue;
+      seenRepeated.add(trimmed);
+    }
+    filteredLines.push(trimmed);
+  }
+
+  // Reflow hard-wrapped lines inside paragraphs while preserving blank-line paragraph breaks
+  const paragraphs: string[] = [];
+  let current = '';
+  const flush = () => {
+    const cleaned = current.replace(/\s+/g, ' ').trim();
+    if (cleaned) paragraphs.push(cleaned);
+    current = '';
+  };
+
+  for (const line of filteredLines) {
+    if (!line) {
+      flush();
+      continue;
+    }
+    if (!current) {
+      current = line;
+      continue;
+    }
+    // Rejoin hyphenated word wraps (e.g. "month-\non-month" or "expenditure-\nweighted")
+    if (/[a-zA-Z]-$/.test(current) && /^[a-z]/.test(line)) {
+      current = `${current.slice(0, -1)}-${line}`;
+    } else if (/^[\u4e00-\u9fff]/.test(line) && /[\u4e00-\u9fff]$/.test(current)) {
+      current = `${current}${line}`;
+    } else {
+      current = `${current} ${line}`;
+    }
+  }
+  flush();
+
+  return paragraphs.join('\n\n');
+};
+
 const extractPdfTextFromBuffer = async (buffer: Buffer, maxPages = 50): Promise<string> => {
   if (buffer.length === 0) {
     throw new Error('PDF 文件为空');
@@ -730,7 +810,7 @@ const extractPdfTextFromBuffer = async (buffer: Buffer, maxPages = 50): Promise<
           ['-f', '1', '-l', String(maxPages), tmpFile, '-'],
           { timeout: 25000, maxBuffer: 20 * 1024 * 1024 }
         );
-        const extracted = stdout.trim();
+        const extracted = cleanExtractedPdfText(stdout);
         if (extracted.length >= 80) {
           return extracted.slice(0, 120000);
         }
@@ -756,7 +836,7 @@ const extractPdfTextFromBuffer = async (buffer: Buffer, maxPages = 50): Promise<
       timeout: 25000,
       maxBuffer: 20 * 1024 * 1024,
     });
-    const extracted = stdout.trim();
+    const extracted = cleanExtractedPdfText(stdout);
     if (extracted.length >= 80) {
       return extracted.slice(0, 120000);
     }
@@ -1244,14 +1324,28 @@ const heuristicExtractInsight = (
     themes.push('基本面质量与估值重估');
   }
 
+  const normalizedTitle = fallbackTitle.trim().toLowerCase();
+  const seenSentences = new Set<string>();
   const sentences = text
-    .split(/(?<=[。！？.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 24 && s.length <= 220);
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}|(?<=[。！？.!?])\s+/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => {
+      if (s.length < 40 || s.length > 360) return false;
+      if (/^(?:https?:\/\/|www\.|[a-z0-9.-]+\.(?:com|org|net|io)\/)/i.test(s)) return false;
+      if (normalizedTitle && s.toLowerCase() === normalizedTitle) return false;
+      // Require actual sentence structure (punctuation or multiple words)
+      const wordCount = s.split(/\s+/).length;
+      if (wordCount < 6 && !/[，。！？；：]/.test(s)) return false;
+      const key = s.toLowerCase();
+      if (seenSentences.has(key)) return false;
+      seenSentences.add(key);
+      return true;
+    });
 
   const keyArguments = sentences.slice(0, 3);
   if (keyArguments.length === 0) {
-    keyArguments.push(text.slice(0, 140).trim());
+    keyArguments.push(text.replace(/\s+/g, ' ').slice(0, 200).trim());
   }
 
   const mentionedTickers: CommentaryTickerMention[] = Array.from(tickerMatches).map(
@@ -1336,13 +1430,30 @@ const extractInsightViaLlm = async (
   sourceName: string,
   text: string,
   fallbackTitle: string
-): Promise<{ draft: ExtractedInsightDraft; mode: 'LLM' | 'HEURISTIC' }> => {
+): Promise<{ draft: ExtractedInsightDraft; mode: 'LLM' | 'HEURISTIC'; warning?: string }> => {
   const runtime = getRuntimeModelConfig();
-  const canUseLlm =
-    runtime.analysis.provider === 'vertex' || Boolean(DEEPSEEK_API_KEY?.trim());
+  const hasDeepseek = Boolean(DEEPSEEK_API_KEY?.trim());
 
-  if (!canUseLlm) {
-    return { draft: heuristicExtractInsight(text, fallbackTitle), mode: 'HEURISTIC' };
+  // Build ordered provider candidates: primary configured analysis provider first, then automatic fallback to the other provider
+  const providerCandidates: Array<{ provider: 'deepseek' | 'vertex'; model?: string }> = [];
+  if (runtime.analysis.provider === 'deepseek') {
+    if (hasDeepseek) {
+      providerCandidates.push({ provider: 'deepseek', model: runtime.analysis.model });
+    }
+    providerCandidates.push({ provider: 'vertex' });
+  } else {
+    providerCandidates.push({ provider: 'vertex', model: runtime.analysis.model });
+    if (hasDeepseek) {
+      providerCandidates.push({ provider: 'deepseek', model: 'deepseek-v4-flash' });
+    }
+  }
+
+  if (providerCandidates.length === 0) {
+    return {
+      draft: heuristicExtractInsight(text, fallbackTitle),
+      mode: 'HEURISTIC',
+      warning: '未配置可用的大模型凭证（DeepSeek / Vertex），已降级为本地规则摘要。',
+    };
   }
 
   const preparedText = prepareTextForLlm(text, 90000);
@@ -1391,20 +1502,44 @@ const extractInsightViaLlm = async (
 原文全文（${fallbackTitle || '未命名'}）：
 ${preparedText}`;
 
-  try {
-    const client = getModelClient();
-    const response = await client.generateContent({
-      step: 'custom',
-      provider: runtime.analysis.provider,
-      model: runtime.analysis.model,
-      contents: { role: 'user', parts: [{ text: prompt }] },
-      config: { responseMimeType: 'application/json' },
-    });
+  const client = getModelClient();
+  let parsed: Record<string, unknown> | null = null;
+  const attemptErrors: string[] = [];
 
-    const parsed = parseJsonObject(response.text || '');
-    if (!parsed) {
-      return { draft: heuristicExtractInsight(text, fallbackTitle), mode: 'HEURISTIC' };
+  for (const candidate of providerCandidates) {
+    try {
+      const response = await client.generateContent({
+        step: 'reading_insight_extract',
+        provider: candidate.provider,
+        ...(candidate.model ? { model: candidate.model } : {}),
+        contents: { role: 'user', parts: [{ text: prompt }] },
+        config: { responseMimeType: 'application/json' },
+      });
+
+      const maybeParsed = parseJsonObject(response.text || '');
+      if (maybeParsed) {
+        parsed = maybeParsed;
+        break;
+      }
+      const errMsg = `${candidate.provider} returned empty/invalid JSON (${(response.text || '').length} chars)`;
+      console.warn(`[reading-insights] ${errMsg}`);
+      attemptErrors.push(errMsg);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.warn(`[reading-insights] LLM extraction failed on ${candidate.provider}:`, msg);
+      attemptErrors.push(`${candidate.provider}: ${msg}`);
     }
+  }
+
+  if (!parsed) {
+    return {
+      draft: heuristicExtractInsight(text, fallbackTitle),
+      mode: 'HEURISTIC',
+      warning: `大模型提炼失败（${attemptErrors.join('；')}），已降级为本地规则摘要。`,
+    };
+  }
+
+  try {
 
     const validStance = (s: unknown): CommentaryStance => {
       const upper = String(s || '').toUpperCase();
@@ -1615,7 +1750,8 @@ export const ingestCustomCommentary = async (
   const linkedCik = source?.linkedCik || null;
 
   let extractedText = (input.rawText || '').trim();
-  let pageTitle = (input.title || '').trim();
+  const userProvidedTitle = (input.title || '').trim();
+  let pageTitle = userProvidedTitle;
   let inputMethod: ReadingInsightCard['inputMethod'] = 'PASTE';
   let mediaType: ReadingInsightCard['mediaType'] = 'ARTICLE';
   let publishedDate = input.publishedAt?.trim() || '';
@@ -1655,21 +1791,27 @@ export const ingestCustomCommentary = async (
     throw new Error('请输入至少 25 字以上的评论正文、有效文章链接或 PDF 文件。');
   }
 
-  const { draft, mode } = await extractInsightViaLlm(sourceName, extractedText, pageTitle);
+  const { draft, mode, warning } = await extractInsightViaLlm(sourceName, extractedText, pageTitle);
 
   const nowIso = new Date().toISOString();
+  const resolvedPublishedAt =
+    publishedDate ||
+    draft.publishedDate ||
+    extractDeterministicDate(input.url || input.fileName || '', extractedText) ||
+    nowIso.slice(0, 10);
+
   const insight: ReadingInsightCard = {
     id: `ins-${crypto.randomUUID().slice(0, 10)}`,
     sourceId,
     sourceName,
     sourceGroup,
     linkedCik,
-    title: pageTitle || draft.title,
+    title: userProvidedTitle || draft.title || pageTitle || `${sourceName} 观点提炼`,
     authorDesk: draft.authorDesk,
     assetClass: draft.assetClass,
     conclusionPivotCn: draft.conclusionPivotCn,
     url: input.url?.trim() || source?.urls[0] || null,
-    publishedAt: publishedDate || nowIso.slice(0, 10),
+    publishedAt: resolvedPublishedAt,
     ingestedAt: nowIso,
     inputMethod,
     mediaType,
@@ -1695,6 +1837,7 @@ export const ingestCustomCommentary = async (
     insight,
     crossMatches,
     extractionMode: mode,
+    ...(warning ? { extractionWarning: warning } : {}),
   };
 };
 
