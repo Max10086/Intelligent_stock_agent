@@ -10,6 +10,18 @@ import type {
   ReverseDcfResult,
   UpsideAttribution,
 } from '../../types/quantAsymmetry.js';
+import { parseStockTicker } from '../../utils/marketDetect.js';
+import {
+  computeQualityMetrics,
+  computeVolatilityRegime,
+  fetchEastmoneyCnFinancials,
+  fetchEastmoneyCnShareholderCount,
+  fetchEastmoneyHkFinancials,
+  fetchMultiMarketDailyHistory,
+  fetchMultiMarketQuote,
+  fetchMultiMarketWeeklyHistory,
+  type MultiMarketAnnualRow,
+} from './multiMarketDataService.js';
 
 const SEC_HEADERS = {
   'User-Agent': 'TradeAlphaResearch/1.0 (contact@tradealpha.local)',
@@ -19,7 +31,7 @@ const SEC_HEADERS = {
 const TICKER_CIK_CACHE_PATH = path.resolve(process.cwd(), 'server/data/secTickerCikMap.json');
 const FUNDAMENTALS_CACHE_PATH = path.resolve(
   process.cwd(),
-  'server/data/quantAsymmetryCacheV2.json'
+  'server/data/quantAsymmetryCacheV3.json'
 );
 
 const TICKER_MAP_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -62,6 +74,8 @@ interface TickerCikEntry {
 interface AnnualFinancialRow {
   fy: number;
   endDate: string;
+  isTtm?: boolean;
+  periodLabel?: string;
   revenue: number | null;
   ebit: number | null;
   da: number | null;
@@ -715,6 +729,205 @@ const fetchSecCompanyFundamentals = async (
       };
     });
 
+    // Overlay US 10-Q / 6-K TTM + MRQ if a newer interim filing exists after the latest 10-K
+    const lastAnnual = annuals[annuals.length - 1];
+    if (lastAnnual && lastAnnual.endDate) {
+      const fxMult = FX_TO_USD[currencyRef.currency] ?? 1;
+      const isQuarterlyForm = (f?: string) =>
+        Boolean(f && /^(10-Q|10-Q\/A|6-K|6-K\/A)$/i.test(f.trim()));
+
+      const pickLatestInstantAfter = (
+        tags: Array<{ taxonomy: 'us-gaap' | 'ifrs-full' | 'dei'; tag: string; unit?: 'shares' | 'currency' }>,
+        minEndDate: string
+      ): { val: number; end: string } | null => {
+        for (const c of tags) {
+          const concept = facts[c.taxonomy]?.[c.tag];
+          if (!concept?.units) continue;
+          const unitKey =
+            c.unit === 'shares'
+              ? 'shares'
+              : Array.isArray(concept.units[currencyRef.currency])
+                ? currencyRef.currency
+                : Array.isArray(concept.units['USD'])
+                  ? 'USD'
+                  : null;
+          if (!unitKey) continue;
+          const mult = c.unit === 'shares' ? 1 : FX_TO_USD[unitKey] ?? fxMult;
+          let best: { val: number; end: string; filed: string } | null = null;
+          for (const it of concept.units[unitKey] ?? []) {
+            if (!isQuarterlyForm(it.form) || typeof it.val !== 'number' || !it.end) continue;
+            if (it.end <= minEndDate) continue;
+            const filed = it.filed || it.end;
+            if (!best || it.end > best.end || (it.end === best.end && filed >= best.filed)) {
+              best = { val: it.val * mult, end: it.end, filed };
+            }
+          }
+          if (best) return { val: best.val, end: best.end };
+        }
+        return null;
+      };
+
+      const pickTtmFlowAfter = (
+        tags: Array<{ taxonomy: 'us-gaap' | 'ifrs-full'; tag: string }>,
+        prevFullYearVal: number | null,
+        lastFyEnd: string
+      ): { val: number; end: string } | null => {
+        const lastFyMs = Date.parse(lastFyEnd);
+        if (!Number.isFinite(lastFyMs)) return null;
+        for (const c of tags) {
+          const concept = facts[c.taxonomy]?.[c.tag];
+          if (!concept?.units) continue;
+          const unitKey = Array.isArray(concept.units[currencyRef.currency])
+            ? currencyRef.currency
+            : Array.isArray(concept.units['USD'])
+              ? 'USD'
+              : null;
+          if (!unitKey) continue;
+          const mult = FX_TO_USD[unitKey] ?? fxMult;
+          const allItems = concept.units[unitKey] ?? [];
+
+          let bestCurr: { val: number; startMs: number; endMs: number; end: string; days: number; filed: string } | null = null;
+          for (const it of allItems) {
+            if (!isQuarterlyForm(it.form) || typeof it.val !== 'number' || !it.start || !it.end) continue;
+            if (it.end <= lastFyEnd) continue;
+            const sMs = Date.parse(it.start);
+            const eMs = Date.parse(it.end);
+            const days = (eMs - sMs) / 86400000;
+            if (Math.abs(sMs - lastFyMs) > 20 * 86400000 || days < 70 || days > 305) continue;
+            const filed = it.filed || it.end;
+            if (!bestCurr || it.end > bestCurr.end || (it.end === bestCurr.end && filed >= bestCurr.filed)) {
+              bestCurr = { val: it.val * mult, startMs: sMs, endMs: eMs, end: it.end, days, filed };
+            }
+          }
+          if (!bestCurr) continue;
+
+          let bestPriorVal: number | null = null;
+          for (const it of allItems) {
+            if (typeof it.val !== 'number' || !it.start || !it.end) continue;
+            const sMs = Date.parse(it.start);
+            const eMs = Date.parse(it.end);
+            const days = (eMs - sMs) / 86400000;
+            if (
+              Math.abs(eMs - (bestCurr.endMs - 365 * 86400000)) <= 22 * 86400000 &&
+              Math.abs(days - bestCurr.days) <= 20
+            ) {
+              bestPriorVal = it.val * mult;
+            }
+          }
+
+          if (prevFullYearVal !== null && bestPriorVal !== null) {
+            return { val: bestCurr.val + (prevFullYearVal - bestPriorVal), end: bestCurr.end };
+          }
+          return { val: bestCurr.val * (365 / bestCurr.days), end: bestCurr.end };
+        }
+        return null;
+      };
+
+      const ttmRev = pickTtmFlowAfter(
+        [
+          { taxonomy: 'us-gaap', tag: 'RevenueFromContractWithCustomerExcludingAssessedTax' },
+          { taxonomy: 'us-gaap', tag: 'Revenues' },
+          { taxonomy: 'us-gaap', tag: 'SalesRevenueNet' },
+        ],
+        lastAnnual.revenue,
+        lastAnnual.endDate
+      );
+      const ttmNi = pickTtmFlowAfter(
+        [
+          { taxonomy: 'us-gaap', tag: 'NetIncomeLoss' },
+          { taxonomy: 'us-gaap', tag: 'NetIncomeLossAvailableToCommonStockholdersBasic' },
+        ],
+        lastAnnual.netIncome,
+        lastAnnual.endDate
+      );
+
+      const mrqEnd = ttmRev?.end || ttmNi?.end || null;
+      if (mrqEnd && (Date.parse(mrqEnd) - Date.parse(lastAnnual.endDate)) / 86400000 >= 65) {
+        const ttmEbit = pickTtmFlowAfter(
+          [{ taxonomy: 'us-gaap', tag: 'OperatingIncomeLoss' }],
+          lastAnnual.ebit,
+          lastAnnual.endDate
+        );
+        const ttmOcf = pickTtmFlowAfter(
+          [{ taxonomy: 'us-gaap', tag: 'NetCashProvidedByUsedInOperatingActivities' }],
+          lastAnnual.ocf,
+          lastAnnual.endDate
+        );
+        const ttmCapex = pickTtmFlowAfter(
+          [
+            { taxonomy: 'us-gaap', tag: 'PaymentsToAcquirePropertyPlantAndEquipment' },
+            { taxonomy: 'us-gaap', tag: 'PaymentsToAcquireProductiveAssets' },
+          ],
+          lastAnnual.capex,
+          lastAnnual.endDate
+        );
+        const mrqCash = pickLatestInstantAfter(
+          [
+            { taxonomy: 'us-gaap', tag: 'CashCashEquivalentsAndShortTermInvestments' },
+            { taxonomy: 'us-gaap', tag: 'CashAndCashEquivalentsAtCarryingValue' },
+          ],
+          lastAnnual.endDate
+        );
+        const mrqLtDebt = pickLatestInstantAfter(
+          [
+            { taxonomy: 'us-gaap', tag: 'LongTermDebtNoncurrent' },
+            { taxonomy: 'us-gaap', tag: 'LongTermDebt' },
+          ],
+          lastAnnual.endDate
+        );
+        const mrqStDebt = pickLatestInstantAfter(
+          [
+            { taxonomy: 'us-gaap', tag: 'LongTermDebtCurrent' },
+            { taxonomy: 'us-gaap', tag: 'ShortTermBorrowings' },
+            { taxonomy: 'us-gaap', tag: 'DebtCurrent' },
+          ],
+          lastAnnual.endDate
+        );
+        const mrqEquity = pickLatestInstantAfter(
+          [{ taxonomy: 'us-gaap', tag: 'StockholdersEquity' }],
+          lastAnnual.endDate
+        );
+        const mrqAssets = pickLatestInstantAfter(
+          [{ taxonomy: 'us-gaap', tag: 'Assets' }],
+          lastAnnual.endDate
+        );
+        const mrqShares = pickLatestInstantAfter(
+          [
+            { taxonomy: 'dei', tag: 'EntityCommonStockSharesOutstanding', unit: 'shares' },
+            { taxonomy: 'us-gaap', tag: 'CommonStockSharesOutstanding', unit: 'shares' },
+          ],
+          lastAnnual.endDate
+        );
+
+        const ocfVal = ttmOcf?.val ?? lastAnnual.ocf;
+        const capexVal = ttmCapex ? Math.abs(ttmCapex.val) : lastAnnual.capex;
+        const fcfVal = ocfVal !== null ? ocfVal - (capexVal ?? 0) : lastAnnual.fcf;
+        const debtVal =
+          mrqLtDebt || mrqStDebt
+            ? Math.max(0, mrqLtDebt?.val ?? 0) + Math.max(0, mrqStDebt?.val ?? 0)
+            : lastAnnual.totalDebt;
+
+        annuals.push({
+          ...lastAnnual,
+          fy: lastAnnual.fy + 1,
+          endDate: mrqEnd,
+          isTtm: true,
+          periodLabel: `${mrqEnd.slice(0, 7)} TTM`,
+          revenue: ttmRev?.val ?? lastAnnual.revenue,
+          ebit: ttmEbit?.val ?? lastAnnual.ebit,
+          netIncome: ttmNi?.val ?? lastAnnual.netIncome,
+          ocf: ocfVal,
+          capex: capexVal,
+          fcf: fcfVal,
+          cash: mrqCash?.val ?? lastAnnual.cash,
+          totalDebt: debtVal,
+          equity: mrqEquity?.val ?? lastAnnual.equity,
+          assets: mrqAssets?.val ?? lastAnnual.assets,
+          shares: mrqShares?.val ?? lastAnnual.shares,
+        });
+      }
+    }
+
     // Secondary heuristic for banks/financials (e.g. IFRS banks with Assets/Equity > 8 and Cash > Equity)
     const latestRow = annuals[annuals.length - 1];
     if (
@@ -1090,29 +1303,55 @@ const buildFragilityReport = (params: {
 
   const fcfKnown = recent3.filter((r) => r.fcf !== null);
   const fcfPosCount = fcfKnown.filter((r) => (r.fcf ?? 0) > 0).length;
+  const hasNetCashNow =
+    !isFinancial &&
+    latest !== null &&
+    (latest.cash ?? 0) > (latest.totalDebt ?? 0);
+  const isTtmFcfInflection =
+    Boolean(latest?.fcf && latest.fcf > 0 && hasNetCashNow);
+
   if (fcfKnown.length > 0) {
     const required = Math.min(2, fcfKnown.length);
-    const passed = fcfPosCount >= required;
+    const passed = fcfPosCount >= required || isTtmFcfInflection;
     checks.push({
       id: 'fcf_consistency',
       labelCn: '自由现金流持续性',
       labelEn: 'FCF Consistency (3Y)',
-      valueLabel: `近 ${fcfKnown.length} 年 ${fcfPosCount} 年为正`,
-      thresholdLabel: '≥ 2/3 年为正',
+      valueLabel:
+        fcfPosCount < required && isTtmFcfInflection
+          ? `最新期强劲转正 (净现金)`
+          : `近 ${fcfKnown.length} 期 ${fcfPosCount} 期为正`,
+      thresholdLabel: '≥ 2/3 期为正',
       passed,
       applicable: true,
-      reasonCn: passed
-        ? '具备自我造血能力，不依赖外部融资续命'
-        : '自由现金流持续为负，存在烧钱与股权融资风险',
+      reasonCn:
+        fcfPosCount >= required
+          ? '具备自我造血能力，不依赖外部融资续命'
+          : isTtmFcfInflection
+            ? '前期处于重资本建设期，最新 TTM 自由现金流已大幅转正且账面为净现金'
+            : '自由现金流持续为负，存在烧钱与股权融资风险',
     });
   }
 
-  const dilutionHigh = dilutionAnnual3yPct !== null && dilutionAnnual3yPct > 4.0;
+  const isAccretiveNetCashRaise =
+    hasNetCashNow &&
+    latest?.ebit != null &&
+    latest?.equity != null &&
+    latest.equity > 0 &&
+    latest.ebit / latest.equity >= 0.18 &&
+    (sbcToRevenuePct ?? 0) <= 10;
+
+  const dilutionHigh =
+    dilutionAnnual3yPct !== null && dilutionAnnual3yPct > 4.0 && !isAccretiveNetCashRaise;
   const sbcHigh = sbcToRevenuePct !== null && sbcToRevenuePct > 15.0;
   const dilutionPassed = !dilutionHigh && !sbcHigh;
   const valParts: string[] = [];
   if (dilutionAnnual3yPct !== null) {
-    valParts.push(`股本 ${dilutionAnnual3yPct >= 0 ? '+' : ''}${dilutionAnnual3yPct}%/年`);
+    valParts.push(
+      `股本 ${dilutionAnnual3yPct >= 0 ? '+' : ''}${dilutionAnnual3yPct}%/年${
+        isAccretiveNetCashRaise && dilutionAnnual3yPct > 4.0 ? ' (IPO/扩产增厚)' : ''
+      }`
+    );
   }
   if (sbcToRevenuePct !== null) {
     valParts.push(`SBC/营收 ${sbcToRevenuePct}%`);
@@ -1126,7 +1365,9 @@ const buildFragilityReport = (params: {
     passed: dilutionPassed,
     applicable: valParts.length > 0,
     reasonCn: dilutionPassed
-      ? '股权激励与股本扩张受控，未慢性摊薄股东权益'
+      ? isAccretiveNetCashRaise && (dilutionAnnual3yPct ?? 0) > 4.0
+        ? '股本增加来自 IPO/扩产募资，当前账面净现金充裕且高资本回报，属价值增厚型融资'
+        : '股权激励与股本扩张受控，未慢性摊薄股东权益'
       : '股本年化稀释或 SBC 占比偏高，长期侵蚀每股内在价值',
   });
 
@@ -1189,7 +1430,8 @@ export const assessTickerQuantAsymmetry = async (
   rawTicker: string,
   options?: { forceRefresh?: boolean; lossBudgetPct?: number }
 ): Promise<QuantAsymmetryAssessment> => {
-  const ticker = normalizeTicker(rawTicker);
+  const parsed = parseStockTicker(rawTicker);
+  const ticker = parsed.normalizedTicker;
   const lossBudgetPct = clamp(options?.lossBudgetPct ?? DEFAULT_LOSS_BUDGET_PCT, 0.5, 10);
   const asOfDate = new Date().toISOString().slice(0, 10);
 
@@ -1209,27 +1451,64 @@ export const assessTickerQuantAsymmetry = async (
     };
   }
 
-  const [secEntry, quote] = await Promise.all([
-    resolveTickerToSecEntry(ticker).catch(() => null),
-    fetchTencentQuoteSnapshot(ticker).catch(() => null),
+  const [secEntry, quote, cnFin, hkFin, shareholderCount] = await Promise.all([
+    parsed.market === 'US' ? resolveTickerToSecEntry(ticker).catch(() => null) : Promise.resolve(null),
+    fetchMultiMarketQuote(parsed).catch(() => null),
+    parsed.market === 'CN' ? fetchEastmoneyCnFinancials(parsed).catch(() => null) : Promise.resolve(null),
+    parsed.market === 'HK' ? fetchEastmoneyHkFinancials(parsed).catch(() => null) : Promise.resolve(null),
+    parsed.market === 'CN'
+      ? fetchEastmoneyCnShareholderCount(parsed).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
-  const companyName = quote?.companyName || secEntry?.title || ticker;
-  const currentPriceUsd = quote?.priceUsd ? round2(quote.priceUsd) : null;
+  const companyName =
+    quote?.companyName ||
+    cnFin?.entityName ||
+    hkFin?.entityName ||
+    secEntry?.title ||
+    ticker;
+  const currentPriceUsd = quote?.price ? round2(quote.price) : null;
 
-  const [secData, weeklyHistory] = await Promise.all([
-    secEntry ? fetchSecCompanyFundamentals(secEntry.cik) : Promise.resolve(null),
-    quote ? fetchTencentWeeklyHistory(quote.symbol) : Promise.resolve([]),
+  const [secData, weeklyHistory, dailyHistory] = await Promise.all([
+    parsed.market === 'US' && secEntry
+      ? fetchSecCompanyFundamentals(secEntry.cik)
+      : Promise.resolve(null),
+    quote
+      ? fetchMultiMarketWeeklyHistory(parsed, quote.symbol)
+      : Promise.resolve([]),
+    quote
+      ? fetchMultiMarketDailyHistory(parsed, quote.symbol)
+      : Promise.resolve([]),
   ]);
 
-  const annuals = secData?.annuals ?? [];
-  const isFinancial = Boolean(secData?.isFinancial);
-  const reportingCurrency = secData?.reportingCurrency ?? 'USD';
+  const volatility = computeVolatilityRegime(dailyHistory, weeklyHistory, {
+    turnoverRatePct: quote?.turnoverRatePct ?? null,
+    dailyTurnoverAmount: quote?.dailyTurnoverAmount ?? null,
+  });
+
+  const annuals: MultiMarketAnnualRow[] =
+    parsed.market === 'CN'
+      ? cnFin?.annuals ?? []
+      : parsed.market === 'HK'
+        ? hkFin?.annuals ?? []
+        : secData?.annuals ?? [];
+  const isFinancial =
+    parsed.market === 'CN'
+      ? Boolean(cnFin?.isFinancial)
+      : parsed.market === 'HK'
+        ? Boolean(hkFin?.isFinancial)
+        : Boolean(secData?.isFinancial);
+  const reportingCurrency =
+    parsed.market === 'CN'
+      ? 'CNY'
+      : parsed.market === 'HK'
+        ? hkFin?.reportingCurrency ?? 'HKD'
+        : secData?.reportingCurrency ?? 'USD';
   const latest = annuals[annuals.length - 1] ?? null;
   const historicalMaxDrawdown5yPct = computeMaxDrawdownPct(weeklyHistory);
 
   const marketCapUsd =
-    quote?.marketCapUsd ??
+    quote?.marketCap ??
     (currentPriceUsd && latest?.shares ? currentPriceUsd * latest.shares : null);
   const effectiveShares =
     marketCapUsd && currentPriceUsd && currentPriceUsd > 0
@@ -1242,10 +1521,17 @@ export const assessTickerQuantAsymmetry = async (
       ? (latest.cash ?? 0) - (latest.totalDebt ?? 0)
       : null;
 
+  const latestEbitda =
+    !isFinancial && latest?.ebit != null
+      ? latest.ebit + Math.max(0, latest.da ?? 0)
+      : null;
+
   const emptyFundamentals: QuantFundamentalsSnapshot = {
     latestFiscalYear: latest?.fy ?? null,
+    latestPeriodLabel: latest?.periodLabel ?? (latest ? `FY${latest.fy}` : null),
     revenueUsd: latest?.revenue ?? null,
     ebitUsd: isFinancial ? null : latest?.ebit ?? null,
+    ebitdaUsd: latestEbitda,
     fcfUsd: isFinancial ? null : latest?.fcf ?? null,
     netCashUsd,
     dilutedShares: effectiveShares,
@@ -1275,15 +1561,35 @@ export const assessTickerQuantAsymmetry = async (
   };
 
   if (!currentPriceUsd || !marketCapUsd || !effectiveShares || !latest || annuals.length < 2) {
+    const partialQuality = computeQualityMetrics({
+      annuals,
+      isFinancial,
+      marketCap: marketCapUsd,
+      netCash: netCashUsd,
+      peTtm: quote?.peTtm ?? null,
+      pbMrq: quote?.pbMrq ?? null,
+      dividendYieldPct: quote?.dividendYieldPct ?? hkFin?.dividendYieldPct ?? null,
+      netShareholderYieldPct: null,
+      latestPeriodLabel: cnFin?.latestPeriodLabel ?? hkFin?.latestPeriodLabel ?? latest?.periodLabel ?? null,
+      revenueYoYPct: cnFin?.revenueYoYPct ?? hkFin?.revenueYoYPct ?? null,
+      netIncomeYoYPct: cnFin?.netIncomeYoYPct ?? hkFin?.netIncomeYoYPct ?? null,
+      grossMarginDeltaPct: cnFin?.grossMarginDeltaPct ?? hkFin?.grossMarginDeltaPct ?? null,
+      weeklyRows: weeklyHistory,
+      currentPrice: currentPriceUsd,
+    });
     return {
       ticker,
       companyName,
+      market: parsed.market,
+      currency: parsed.currency,
+      currencySymbol: parsed.currencySymbol,
       cik: secEntry?.cik ?? null,
       asOfDate,
       status: 'INSUFFICIENT_DATA',
-      statusNoteCn: !secEntry
-        ? '未在 SEC EDGAR 检索到该标的 XBRL 年报（可能为非美股或 ETF），暂无法计算量化盈亏比。'
-        : 'SEC 财报年限不足或实时市值缺失，暂无法计算 5:1 盈亏比。',
+      statusNoteCn:
+        parsed.market === 'US' && !secEntry
+          ? '未在 SEC EDGAR 检索到该美股 XBRL 年报（可能为 ETF 或刚上市标的），暂无法计算量化盈亏比。'
+          : '财报年限不足或实时市值缺失，暂无法计算 5:1 盈亏比（已尽可能展示波动率与筹码指标）。',
       currentPriceUsd,
       marketCapUsd,
       horizonYears: HORIZON_YEARS,
@@ -1320,7 +1626,15 @@ export const assessTickerQuantAsymmetry = async (
       upsideAttribution: null,
       reverseDcf: null,
       fundamentals: emptyFundamentals,
-      dataSourcesCn: 'SEC EDGAR XBRL + 腾讯前复权周线',
+      volatility,
+      quality: partialQuality,
+      shareholderCount,
+      dataSourcesCn:
+        parsed.market === 'CN'
+          ? '东方财富 A 股 F10 + 腾讯前复权日/周线'
+          : parsed.market === 'HK'
+            ? '东方财富港股 F10 + 腾讯前复权日/周线'
+            : 'SEC EDGAR XBRL + 腾讯前复权日/周线',
     };
   }
 
@@ -1354,10 +1668,27 @@ export const assessTickerQuantAsymmetry = async (
       return (netCashReturn / marketCapUsd) * 100;
     })
     .filter((x): x is number => x !== null && Number.isFinite(x));
-  const netShareholderYieldPct =
+  const rawYieldPct =
     yieldSamples.length > 0
-      ? round1(clamp(yieldSamples.reduce((sum, v) => sum + v, 0) / yieldSamples.length, -6, 9))
+      ? yieldSamples.reduce((sum, v) => sum + v, 0) / yieldSamples.length
+      : (quote?.dividendYieldPct ?? hkFin?.dividendYieldPct ?? 0);
+  // Penalize persistent share dilution (e.g. frequent value-destructive private placements),
+  // but do NOT penalize one-time accretive IPO capital raises where company now holds Net Cash & high ROIC
+  const isAccretiveIpocapital =
+    !isFinancial &&
+    (netCashUsd ?? 0) > 0 &&
+    latest.ebit !== null &&
+    latest.equity !== null &&
+    latest.equity > 0 &&
+    latest.ebit / latest.equity >= 0.18;
+  const dilutionDragPct =
+    dilutionAnnual3yPct !== null &&
+    dilutionAnnual3yPct > 1.0 &&
+    sbcToRevenuePct === null &&
+    !isAccretiveIpocapital
+      ? dilutionAnnual3yPct
       : 0;
+  const netShareholderYieldPct = round1(clamp(rawYieldPct - dilutionDragPct, -6, 8));
 
   const tangibleEquity =
     latest.equity !== null
@@ -1404,6 +1735,30 @@ export const assessTickerQuantAsymmetry = async (
     latest.fcf !== null &&
     latest.fcf < latest.netIncome * 0.72;
 
+  // Detect heavy-asset cyclical / minority-interest FCF distortion (e.g. panel makers BOE / TCL, fabs, airlines):
+  // 1) Consolidated FCF spikes > 2.2x parent Net Income (CapEx trough + minority-subsidiary OCF consolidation)
+  // 2) Lumpy CapEx consuming > 55% of OCF on average or negative FCF in recent 4 years
+  const hasRecentNegFcf = annuals.slice(-4).some((r) => (r.fcf ?? 0) < 0);
+  const hasFcfSpikeOverNi =
+    latest.fcf !== null &&
+    latest.netIncome !== null &&
+    latest.netIncome > 0 &&
+    latest.fcf > latest.netIncome * 2.2;
+  const capexOcfRatios = recent3
+    .filter((r) => r.ocf && r.ocf > 0 && r.capex !== null)
+    .map((r) => Math.abs(r.capex!) / r.ocf!);
+  const avgCapexToOcf =
+    capexOcfRatios.length > 0
+      ? capexOcfRatios.reduce((a, b) => a + b, 0) / capexOcfRatios.length
+      : 0;
+  const isHeavyAssetCyclical =
+    !isFinancial &&
+    (hasFcfSpikeOverNi || avgCapexToOcf > 0.55 || (hasRecentNegFcf && avgCapexToOcf > 0.4));
+
+  // Heavy leverage check (Net Debt > 45% of Market Cap)
+  const netDebtToMcap = netCashVal < 0 ? Math.abs(netCashVal) / marketCapUsd : 0;
+  const isHeavyLeverage = !isFinancial && netDebtToMcap >= 0.45;
+
   if (isFinancial) {
     // Banks & Insurers: strictly P/E or P/TBV (NEVER industrial P/FCF or EV/EBIT!)
     if (latest.netIncome && latest.netIncome > 0) {
@@ -1432,6 +1787,38 @@ export const assessTickerQuantAsymmetry = async (
         const m = (histPrice * effectiveShares) / te;
         if (Number.isFinite(m) && m >= 0.3 && m <= 4.0) historicalMultiples.push(m);
       }
+    }
+  } else if (isHeavyAssetCyclical && latest.netIncome && latest.netIncome > 0) {
+    // Heavy-asset cyclicals (e.g. BOE, TCL, fabs): single-year consolidated FCF can be distorted by
+    // CapEx lumpiness & minority-subsidiary OCF. Use Parent Net Income (P/E)!
+    // Distinguish true structural capacity scale-up (e.g. CXMT revenue > 2x prior year with strong positive FCF)
+    // from mature flat-revenue cyclicals (e.g. BOE/TCL):
+    const prevPeriod = annuals.length >= 2 ? annuals[annuals.length - 2]! : null;
+    const isStructuralScaleUp =
+      Boolean(
+        prevPeriod?.revenue &&
+          latest.revenue &&
+          latest.revenue >= prevPeriod.revenue * 1.85 &&
+          (latest.fcf ?? 0) > 0
+      );
+
+    const posNi3y = recent3
+      .map((r) => r.netIncome)
+      .filter((v): v is number => v !== null && v > 0);
+    const avgNi3y =
+      posNi3y.length > 0 ? posNi3y.reduce((a, b) => a + b, 0) / posNi3y.length : latest.netIncome;
+    const normalizedNi = isStructuralScaleUp
+      ? latest.netIncome
+      : latest.netIncome * 0.6 + avgNi3y * 0.4;
+    metricMode = 'P/E';
+    currentMetricPerShare = normalizedNi / effectiveShares;
+    currentMultiple = marketCapUsd / normalizedNi;
+    for (const row of annuals.slice(-6)) {
+      if (!row.netIncome || row.netIncome <= 0) continue;
+      const histPrice = findClosestPrice(weeklyHistory, row.endDate);
+      if (!histPrice) continue;
+      const m = (histPrice * effectiveShares) / row.netIncome;
+      if (Number.isFinite(m) && m >= 6 && m <= 35) historicalMultiples.push(m);
     }
   } else if (isGrowthCapexCycle && latest.netIncome && latest.netIncome > 0) {
     // Heavy growth CapEx compounders (MSFT, GOOGL, META, AMZN): use P/E so growth CapEx isn't double-penalized
@@ -1532,13 +1919,15 @@ export const assessTickerQuantAsymmetry = async (
     return fallbackResult;
   }
 
-  // Domain-appropriate multiple bounds (Financials have lower structural P/E ~8-13x vs Industrials/Tech ~14-32x)
+  // Domain-appropriate multiple bounds (Financials ~8-13x, Heavy-Asset/Leveraged Cyclicals ~10-18x, Quality Tech/Compounders ~14-32x)
   const bounds =
     metricMode === 'P/TBV'
       ? { min25: 0.75, max25: 2.0, def25: 0.95, minMed: 0.9, maxMed: 2.5, defMed: 1.15, minBull: 1.1, maxBull: 3.2, defBull: 1.45 }
       : isFinancial
         ? { min25: 6.5, max25: 13.5, def25: 8.5, minMed: 8.0, maxMed: 15.0, defMed: 10.5, minBull: 9.5, maxBull: 18.0, defBull: 13.0 }
-        : { min25: 9.0, max25: 26.0, def25: 15.0, minMed: 11.0, maxMed: 32.0, defMed: 20.0, minBull: 14.0, maxBull: 38.0, defBull: 25.0 };
+        : isHeavyAssetCyclical || isHeavyLeverage
+          ? { min25: 8.0, max25: 16.0, def25: 11.0, minMed: 10.0, maxMed: 18.0, defMed: 14.0, minBull: 13.0, maxBull: 23.0, defBull: 18.0 }
+          : { min25: 9.0, max25: 26.0, def25: 15.0, minMed: 11.0, maxMed: 32.0, defMed: 20.0, minBull: 14.0, maxBull: 38.0, defBull: 25.0 };
 
   const mult25Raw =
     historicalMultiples.length >= 2 ? quantile(historicalMultiples, 0.25)! : bounds.def25;
@@ -1558,22 +1947,23 @@ export const assessTickerQuantAsymmetry = async (
     bounds.maxBull
   );
 
+  const sym = parsed.currencySymbol;
   // ========== PRACTICAL MULTI-SCENARIO DOWNSIDE ENGINE ==========
   // 1. Technical Prior Low Support (52W low / 2Y 10th-percentile weekly support)
   const recent104w = weeklyHistory.slice(-104).map((r) => r.close);
   const recent52w = weeklyHistory.slice(-52).map((r) => r.close);
   const low52w =
-    quote?.low52wUsd ?? (recent52w.length > 0 ? Math.min(...recent52w) : null);
+    quote?.low52w ?? (recent52w.length > 0 ? Math.min(...recent52w) : null);
   const pct10TwoYear = recent104w.length >= 16 ? quantile(recent104w, 0.1) : null;
   let priorLowSupportUsd: number | null = null;
   let priorLowFormula = '';
   if (low52w !== null && pct10TwoYear !== null) {
     // Blend 52W low and 2Y 10th-percentile support so a single flash-crash wick doesn't distort
     priorLowSupportUsd = round2((low52w * 0.55 + pct10TwoYear * 0.45));
-    priorLowFormula = `52周前低 ($${round2(low52w)}) 与近2年密集成交前低10%分位 ($${round2(pct10TwoYear)}) 支撑带`;
+    priorLowFormula = `52周前低 (${sym}${round2(low52w)}) 与近2年密集成交前低10%分位 (${sym}${round2(pct10TwoYear)}) 支撑带`;
   } else if (low52w !== null) {
     priorLowSupportUsd = round2(low52w);
-    priorLowFormula = `52周历史前低支撑 ($${round2(low52w)})`;
+    priorLowFormula = `52周历史前低支撑 (${sym}${round2(low52w)})`;
   }
 
   // 2. Long-Term Trend MA200W / Normal Annual Pullback Support
@@ -1585,13 +1975,13 @@ export const assessTickerQuantAsymmetry = async (
     const maVal = maWindow.reduce((s, r) => s + r.close, 0) / maWindow.length;
     if (maVal < currentPriceUsd * 0.97) {
       trendSupportUsd = round2(maVal);
-      trendFormula = `${maWindow.length}周长周期均线成本支撑 ($${round2(maVal)})`;
+      trendFormula = `${maWindow.length}周长周期均线成本支撑 (${sym}${round2(maVal)})`;
     } else if (medianAnnualDdPct !== null) {
       trendSupportUsd = round2(currentPriceUsd * (1 - clamp(medianAnnualDdPct, 12, 38) / 100));
-      trendFormula = `近5年常态年度回撤中位数 (-${round1(clamp(medianAnnualDdPct, 12, 38))}%) 回调位（现价已低于长周期均线 $${round2(maVal)}）`;
+      trendFormula = `近5年常态年度回撤中位数 (-${round1(clamp(medianAnnualDdPct, 12, 38))}%) 回调位（现价已低于长周期均线 ${sym}${round2(maVal)}）`;
     } else {
       trendSupportUsd = round2(maVal);
-      trendFormula = `${maWindow.length}周长周期均线 ($${round2(maVal)})`;
+      trendFormula = `${maWindow.length}周长周期均线 (${sym}${round2(maVal)})`;
     }
   } else if (medianAnnualDdPct !== null) {
     trendSupportUsd = round2(currentPriceUsd * (1 - clamp(medianAnnualDdPct, 14, 40) / 100));
@@ -1642,9 +2032,9 @@ export const assessTickerQuantAsymmetry = async (
       labelCn: '常规杀估值底 (历史25%分位)',
       labelEn: '25th-Pct Valuation Floor',
       valueUsd: valuation25Usd,
-      formulaCn: `正常化 ${metricShort}/股 ($${round2(currentMetricPerShare)}) × 自身历史25%分位倍数 (${round1(rerate25Multiple)}x)${
+      formulaCn: `正常化 ${metricShort}/股 (${sym}${round2(currentMetricPerShare)}) × 自身历史25%分位倍数 (${round1(rerate25Multiple)}x)${
         metricMode === 'EV/EBIT'
-          ? `${netCashPerShare >= 0 ? ' + ' : ' - '}每股净现金/债 ($${round2(Math.abs(netCashPerShare))})`
+          ? `${netCashPerShare >= 0 ? ' + ' : ' - '}每股净现金/债 (${sym}${round2(Math.abs(netCashPerShare))})`
           : ''
       }`,
       applicable: true,
@@ -1655,7 +2045,7 @@ export const assessTickerQuantAsymmetry = async (
       labelEn: '1.0x Tangible Book Floor',
       valueUsd: anchorTangibleUsd,
       formulaCn: assetFloorApplicable
-        ? `1.0x 每股有形净资产 ($${anchorTangibleUsd})（金融/重资产价值硬支撑）`
+        ? `1.0x 每股有形净资产 (${sym}${anchorTangibleUsd})（金融/重资产价值硬支撑）`
         : '轻资产商业模式不适用有形净资产底',
       applicable: assetFloorApplicable,
     },
@@ -1719,15 +2109,15 @@ export const assessTickerQuantAsymmetry = async (
   // ========== UPSIDE ENGINE (3Y V_base & V_bull in $) ==========
   const growthPool = isFinancial
     ? [niCagr5yPct, equityCagr5yPct, revenueCagr5yPct]
-    : isGrowthCapexCycle
+    : isHeavyAssetCyclical || isGrowthCapexCycle
       ? [revenueCagr5yPct, niCagr5yPct]
       : [revenueCagr5yPct, fcfCagr5yPct, niCagr5yPct];
 
-  const candidateGrowths = growthPool.filter(
-    (v): v is number => v !== null && Number.isFinite(v) && v >= -15 && v <= 55
-  );
+  const candidateGrowths = growthPool
+    .filter((v): v is number => v !== null && Number.isFinite(v) && v >= -20)
+    .map((v) => clamp(v, -15, 28));
 
-  let rawBaseGrowthPct = isFinancial ? 5.5 : 8.0;
+  let rawBaseGrowthPct = isFinancial ? 5.5 : isHeavyAssetCyclical ? 5.0 : 8.0;
   if (candidateGrowths.length >= 2) {
     const sortedG = [...candidateGrowths].sort((a, b) => a - b);
     const medianG = quantile(sortedG, 0.5)!;
@@ -1737,14 +2127,21 @@ export const assessTickerQuantAsymmetry = async (
     rawBaseGrowthPct = candidateGrowths[0]!;
   }
 
-  const maxBaseGrowthCap = isFinancial ? 14 : 25;
+  const maxBaseGrowthCap = isFinancial ? 14 : isHeavyAssetCyclical ? 12 : 25;
   const growthRateBasePct = round1(clamp(rawBaseGrowthPct, -4, maxBaseGrowthCap));
-  const growthRateBullPct = round1(clamp(growthRateBasePct + (isFinancial ? 3.5 : 5), 2, isFinancial ? 18 : 32));
+  const growthRateBullPct = round1(
+    clamp(
+      growthRateBasePct + (isFinancial || isHeavyAssetCyclical ? 3.5 : 5),
+      2,
+      isFinancial ? 18 : isHeavyAssetCyclical ? 16 : 32
+    )
+  );
 
   const earningsFactorBase = Math.pow(1 + growthRateBasePct / 100, HORIZON_YEARS);
   const earningsFactorBull = Math.pow(1 + growthRateBullPct / 100, HORIZON_YEARS);
-  const multipleFactorBase = exitMultipleBase / currentMultiple;
-  const multipleFactorBull = exitMultipleBull / currentMultiple;
+  // Guardrail: cap 3-year multiple expansion so a single-year depressed denominator cannot fabricate +400% re-rating
+  const multipleFactorBase = clamp(exitMultipleBase / currentMultiple, 0.45, 1.85);
+  const multipleFactorBull = clamp(exitMultipleBull / currentMultiple, 0.55, 2.35);
   const yieldFactor3y = Math.pow(1 + netShareholderYieldPct / 100, HORIZON_YEARS);
 
   const vBaseUsd = round2(
@@ -1858,12 +2255,66 @@ export const assessTickerQuantAsymmetry = async (
     }
   }
 
-  const modelBadge = isFinancial ? ' · 银行/金融专属口径' : '';
-  const fxBadge = reportingCurrency !== 'USD' ? ` · ${reportingCurrency}→USD折算` : '';
+  const prevRowForYoY = annuals.length >= 2 ? annuals[annuals.length - 2]! : null;
+  const usRevYoY =
+    parsed.market === 'US' && latest.revenue !== null && prevRowForYoY?.revenue
+      ? round1(((latest.revenue - prevRowForYoY.revenue) / Math.abs(prevRowForYoY.revenue)) * 100)
+      : null;
+  const usNiYoY =
+    parsed.market === 'US' && latest.netIncome !== null && prevRowForYoY?.netIncome
+      ? round1(((latest.netIncome - prevRowForYoY.netIncome) / Math.abs(prevRowForYoY.netIncome)) * 100)
+      : null;
+
+  const quality = computeQualityMetrics({
+    annuals,
+    isFinancial,
+    marketCap: marketCapUsd,
+    netCash: netCashUsd,
+    peTtm: quote?.peTtm ?? null,
+    pbMrq: quote?.pbMrq ?? null,
+    dividendYieldPct: quote?.dividendYieldPct ?? hkFin?.dividendYieldPct ?? null,
+    netShareholderYieldPct,
+    latestPeriodLabel:
+      cnFin?.latestPeriodLabel ??
+      hkFin?.latestPeriodLabel ??
+      latest.periodLabel ??
+      `FY${latest.fy}`,
+    revenueYoYPct: cnFin?.revenueYoYPct ?? hkFin?.revenueYoYPct ?? usRevYoY,
+    netIncomeYoYPct: cnFin?.netIncomeYoYPct ?? hkFin?.netIncomeYoYPct ?? usNiYoY,
+    grossMarginDeltaPct: cnFin?.grossMarginDeltaPct ?? hkFin?.grossMarginDeltaPct ?? null,
+    weeklyRows: weeklyHistory,
+    currentPrice: currentPriceUsd,
+  });
+
+  const periodTag =
+    cnFin?.latestPeriodLabel ??
+    hkFin?.latestPeriodLabel ??
+    latest.periodLabel ??
+    `FY${latest.fy}`;
+  const modelBadge = isFinancial
+    ? ' · 银行/金融专属口径'
+    : isHeavyAssetCyclical
+      ? ' · 重资产周期归母净利口径'
+      : '';
+  const fxBadge =
+    parsed.market === 'US' && reportingCurrency !== 'USD'
+      ? ` · ${reportingCurrency}→USD折算`
+      : parsed.market === 'HK' && reportingCurrency !== 'HKD'
+        ? ` · ${reportingCurrency}→HKD折算`
+        : '';
+  const baseDataSource =
+    parsed.market === 'CN'
+      ? `东方财富 A 股财报 (${periodTag}) + 股东户数 + 腾讯前复权日/周线${modelBadge}`
+      : parsed.market === 'HK'
+        ? `东方财富港股财报 (${periodTag}${fxBadge}) + 腾讯前复权日/周线${modelBadge}`
+        : `SEC EDGAR XBRL (${periodTag}${fxBadge}) + 腾讯前复权日/周线${modelBadge}`;
 
   const result: QuantAsymmetryAssessment = {
     ticker,
     companyName,
+    market: parsed.market,
+    currency: parsed.currency,
+    currencySymbol: parsed.currencySymbol,
     cik: secEntry?.cik ?? null,
     asOfDate,
     status: 'READY',
@@ -1900,7 +2351,10 @@ export const assessTickerQuantAsymmetry = async (
     upsideAttribution,
     reverseDcf,
     fundamentals,
-    dataSourcesCn: `SEC EDGAR XBRL (FY${latest.fy}${fxBadge}) + 腾讯前复权周线${modelBadge}`,
+    volatility,
+    quality,
+    shareholderCount,
+    dataSourcesCn: baseDataSource,
   };
 
   assessmentMemCache.set(ticker, { data: result, cachedAt: Date.now() });

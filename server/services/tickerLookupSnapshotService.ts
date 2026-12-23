@@ -7,6 +7,7 @@ import type {
   TickerLookupSnapshotSummary,
 } from '../../types/quantAsymmetry.js';
 import type { ThirteenFTickerLookupResponse } from '../../types/thirteenF.js';
+import { parseStockTicker } from '../../utils/marketDetect.js';
 
 const SNAPSHOT_STORE_PATH = path.resolve(
   process.cwd(),
@@ -22,7 +23,8 @@ let cachedDiskStore: SnapshotStoreFile | null = null;
 const snapshotMemCache = new Map<string, { data: TickerLookupSnapshot; cachedAt: number }>();
 const SNAPSHOT_MEM_TTL_MS = 10 * 60 * 1000;
 
-const normalizeTicker = (ticker: string): string => ticker.trim().toUpperCase();
+const normalizeTicker = (ticker: string): string =>
+  parseStockTicker(ticker).normalizedTicker;
 
 const todayLocalIso = (): string => {
   const now = new Date();
@@ -302,20 +304,25 @@ export const listSavedTickerSnapshotSummaries = async (): Promise<
 
     return [...latestByTicker.values()]
       .sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime())
-      .map((s) => ({
-        id: s.id,
-        ticker: s.ticker,
-        companyName: s.companyName,
-        snapshotDate: s.snapshotDate,
-        savedAt: s.savedAt.toISOString(),
-        priceAtSnapshotUsd: s.priceAtSnapshotUsd,
-        weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
-        riskRewardAtSnapshot: s.riskRewardAtSnapshot,
-        strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
-        isFragileAtSnapshot: s.isFragileAtSnapshot,
-        holdersCount: s.holdersCount,
-        totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
-      }));
+      .map((s) => {
+        const parsed = parseStockTicker(s.ticker);
+        return {
+          id: s.id,
+          ticker: s.ticker,
+          companyName: s.companyName,
+          market: parsed.market,
+          currencySymbol: parsed.currencySymbol,
+          snapshotDate: s.snapshotDate,
+          savedAt: s.savedAt.toISOString(),
+          priceAtSnapshotUsd: s.priceAtSnapshotUsd,
+          weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
+          riskRewardAtSnapshot: s.riskRewardAtSnapshot,
+          strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
+          isFragileAtSnapshot: s.isFragileAtSnapshot,
+          holdersCount: s.holdersCount,
+          totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
+        };
+      });
   } catch (err) {
     console.warn('[ticker-snapshots] DB listSummaries failed, falling back to disk:', err);
     const store = loadDiskStore();
@@ -331,20 +338,28 @@ export const listSavedTickerSnapshotSummaries = async (): Promise<
     }
     return [...latestByTicker.values()]
       .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-      .map((s) => ({
-        id: s.id,
-        ticker: s.ticker,
-        companyName: s.companyName,
-        snapshotDate: s.snapshotDate,
-        savedAt: s.savedAt,
-        priceAtSnapshotUsd: s.priceAtSnapshotUsd,
-        weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
-        riskRewardAtSnapshot: s.riskRewardAtSnapshot,
-        strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
-        isFragileAtSnapshot: s.isFragileAtSnapshot,
-        holdersCount: s.holdersCount,
-        totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
-      }));
+      .map((s) => {
+        const parsed = parseStockTicker(s.ticker);
+        return {
+          id: s.id,
+          ticker: s.ticker,
+          companyName: s.companyName,
+          market: s.asymmetry?.market ?? parsed.market,
+          currencySymbol: s.asymmetry?.currencySymbol ?? parsed.currencySymbol,
+          snapshotDate: s.snapshotDate,
+          savedAt: s.savedAt,
+          priceAtSnapshotUsd: s.priceAtSnapshotUsd,
+          weightedCostAtSnapshotUsd: s.weightedCostAtSnapshotUsd,
+          riskRewardAtSnapshot: s.riskRewardAtSnapshot,
+          strikePrice5xAtSnapshotUsd: s.strikePrice5xAtSnapshotUsd,
+          isFragileAtSnapshot: s.isFragileAtSnapshot,
+          holdersCount: s.holdersCount,
+          totalSnapshotsForTicker: countByTicker.get(normalizeTicker(s.ticker)) ?? 1,
+          volRegime: s.asymmetry?.volatility?.regime ?? null,
+          volRegimeLabelCn: s.asymmetry?.volatility?.regimeLabelCn ?? null,
+          volPercentile3Y: s.asymmetry?.volatility?.volPercentile3Y ?? null,
+        };
+      });
   }
 };
 

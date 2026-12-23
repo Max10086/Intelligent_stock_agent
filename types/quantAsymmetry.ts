@@ -1,6 +1,110 @@
+export type StockMarket = 'US' | 'HK' | 'CN';
+
 export type AsymmetryTier = 'STRIKE_5X' | 'WATCH_3X' | 'WAIT';
 
 export type AsymmetryStatus = 'READY' | 'INSUFFICIENT_DATA' | 'FINANCIAL_MODEL_NOTE';
+
+export type VolatilityRegimeType =
+  | 'GOLDEN_LOW_VOL'
+  | 'VOL_COMPRESSION'
+  | 'NORMAL'
+  | 'DOWNTREND_LOW_VOL'
+  | 'HIGH_VOL_EXPANSION';
+
+export interface VolatilityRegimeReport {
+  rv20Pct: number | null;
+  rv60Pct: number | null;
+  rv252Pct: number | null;
+  /** 0-100 percentile of current RV60 within 3-year rolling RV60 window */
+  volPercentile3Y: number | null;
+  /** RV20 / RV252 ratio (< 0.70 signals tight compression / squeeze) */
+  compressionRatio: number | null;
+  /** Consecutive weeks in low-vol regime (<35% percentile or tight 60d range) */
+  lowVolPersistenceWeeks: number;
+  /** Annualized downside semi-deviation (negative return days only) */
+  downsideDeviationPct: number | null;
+  /** Current drawdown from 3-year high (negative %, e.g. -28.4) */
+  drawdownFrom3YHighPct: number | null;
+  /** Current price vs 200-day moving average (%) */
+  priceVsMa200Pct: number | null;
+  /** 200-day MA 60-day slope (%) to distinguish basing from slow bleed */
+  ma200Slope60dPct: number | null;
+  /** 1-year annualized Sortino ratio (return / downside semi-deviation) */
+  sortino1y?: number | null;
+  /** Institutional 12M-1M momentum (%) — 12-month return excluding most recent 1-month reversal noise */
+  momentum12m1mPct?: number | null;
+  /** 6-month price momentum (%) */
+  momentum6mPct?: number | null;
+  /** Latest daily turnover rate (%) where available (CN/HK) */
+  turnoverRatePct?: number | null;
+  /** Latest daily traded value in local currency */
+  dailyTurnoverAmount?: number | null;
+  regime: VolatilityRegimeType;
+  regimeLabelCn: string;
+  regimeLabelEn: string;
+  summaryCn: string;
+}
+
+export interface QualityMetricsReport {
+  roic3yAvgPct: number | null;
+  /** Latest period (TTM / MRQ) annualized ROIC & ROE to capture cycle inflections */
+  roicLatestPct?: number | null;
+  roe3yAvgPct: number | null;
+  roeLatestPct?: number | null;
+  grossMarginPct: number | null;
+  /** Gross margin YoY change in percentage points (e.g. +12.4 means margin expanded 12.4pp) */
+  grossMarginDeltaPct?: number | null;
+  operatingMarginPct?: number | null;
+  rdExpenseRatioPct?: number | null;
+  /** Latest reported period YoY growth (%) — captures quarterly inflection immediately */
+  latestPeriodLabel?: string | null;
+  revenueYoYPct?: number | null;
+  netIncomeYoYPct?: number | null;
+  /** Core recurring profit / total parent net income (%) for A-shares (扣非归母净利占比) */
+  coreProfitRatioPct?: number | null;
+  /** 3Y cumulative OCF / 3Y cumulative Net Income (earnings cash quality) */
+  cashConversionRatio: number | null;
+  /** Sloan Accruals Ratio = (Net Income - OCF) / Total Assets (%) — negative is high cash quality */
+  accrualsRatioPct?: number | null;
+  /** Enterprise Value / TTM EBITDA */
+  evToEbitda?: number | null;
+  /** TTM Free Cash Flow Yield = TTM FCF / Market Cap (%) */
+  fcfYieldPct?: number | null;
+  /** Piotroski F-Score (0–9) fundamental health & improvement score */
+  piotroskiFScore?: number | null;
+  piotroskiMaxScore?: number | null;
+  dividendYieldPct: number | null;
+  netBuybackYieldPct: number | null;
+  totalShareholderYieldPct: number | null;
+  /** 5Y valuation & price percentiles (0-100) */
+  peTtm: number | null;
+  pbMrq: number | null;
+  pe5yPercentile: number | null;
+  pb5yPercentile: number | null;
+  price5yPercentile?: number | null;
+}
+
+export interface ShareholderCountPoint {
+  date: string; // YYYY-MM-DD
+  count: number;
+  changePct: number | null;
+  avgHoldingValueCny: number | null;
+  priceCny: number | null;
+}
+
+export interface ShareholderCountReport {
+  latestDate: string;
+  latestCount: number;
+  qoqChangePct: number | null;
+  consecutiveDeclinePeriods: number;
+  oneYearChangePct: number | null;
+  avgHoldingValueCny: number | null;
+  concentrationLabel: string | null;
+  trend: 'CONCENTRATING' | 'STABLE' | 'DISPERSING';
+  trendLabelCn: string;
+  summaryCn: string;
+  history: ShareholderCountPoint[];
+}
 
 export interface FragilityCheckItem {
   id:
@@ -68,8 +172,10 @@ export interface ReverseDcfResult {
 
 export interface QuantFundamentalsSnapshot {
   latestFiscalYear: number | null;
+  latestPeriodLabel?: string | null;
   revenueUsd: number | null;
   ebitUsd: number | null;
+  ebitdaUsd?: number | null;
   fcfUsd: number | null;
   netCashUsd: number | null; // positive = net cash, negative = net debt
   dilutedShares: number | null;
@@ -88,6 +194,9 @@ export interface QuantFundamentalsSnapshot {
 export interface QuantAsymmetryAssessment {
   ticker: string;
   companyName: string;
+  market?: StockMarket;
+  currency?: 'USD' | 'HKD' | 'CNY';
+  currencySymbol?: '$' | 'HK$' | '¥';
   cik: string | null;
   asOfDate: string;
   status: AsymmetryStatus;
@@ -129,6 +238,9 @@ export interface QuantAsymmetryAssessment {
   upsideAttribution: UpsideAttribution | null;
   reverseDcf: ReverseDcfResult | null;
   fundamentals: QuantFundamentalsSnapshot;
+  volatility?: VolatilityRegimeReport | null;
+  quality?: QualityMetricsReport | null;
+  shareholderCount?: ShareholderCountReport | null;
   dataSourcesCn: string;
 }
 
@@ -152,6 +264,8 @@ export interface TickerLookupSnapshotSummary {
   id: string;
   ticker: string;
   companyName: string;
+  market?: StockMarket;
+  currencySymbol?: '$' | 'HK$' | '¥';
   snapshotDate: string;
   savedAt: string;
   priceAtSnapshotUsd: number | null;
@@ -161,6 +275,9 @@ export interface TickerLookupSnapshotSummary {
   isFragileAtSnapshot: boolean;
   holdersCount: number;
   totalSnapshotsForTicker: number;
+  volRegime?: VolatilityRegimeType | null;
+  volRegimeLabelCn?: string | null;
+  volPercentile3Y?: number | null;
 }
 
 export type FeaturedScanBucket = 'GE_5X' | 'BETWEEN_3X_5X' | 'BETWEEN_1X_3X' | 'LT_1X';

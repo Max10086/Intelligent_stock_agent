@@ -17,6 +17,11 @@ import type {
 import { apiFetch, readApiError } from '../../utils/authenticatedFetch.ts';
 import { formatUsdCompact } from '../../utils/thirteenFFormat.ts';
 import {
+  formatMarketPrice,
+  getCurrencySymbolForMarket,
+  parseStockTicker,
+} from '../../utils/marketDetect.ts';
+import {
   actionPillMeta,
   formatSignedPct,
   formatUsdPrice,
@@ -27,6 +32,7 @@ import {
   type BatchScanProgress,
   FeaturedBuysScanSummary,
 } from './FeaturedBuysScanSummary.tsx';
+import { SavedArchiveLibrary } from './SavedArchiveLibrary.tsx';
 
 interface AvailableSnapshotDate {
   snapshotDate: string;
@@ -64,7 +70,7 @@ interface TickerInstitutionalLookupViewProps {
   onLaunchAiResearch: (context: InstitutionalResearchContext) => void;
 }
 
-const POPULAR_TICKERS = ['AAPL', 'NVDA', 'MSFT', 'UBER', 'AMZN', 'META', 'TSM', 'OXY'];
+const POPULAR_TICKERS = ['AAPL', 'NVDA', 'UBER', '00700.HK', '09988.HK', '600519.SH', '000858.SZ'];
 
 const normCik10 = (cik: string): string => cik.replace(/\D/g, '').padStart(10, '0');
 
@@ -716,35 +722,97 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
         }
       }
 
-      // 4. Live fetch lookup + 5:1 asymmetry in parallel, then auto-save dated snapshot
+      // 4. Live fetch lookup + 5:1 asymmetry (skip 13F lookup for CN / HK markets!)
       try {
-        const [lookupRes, asymRes] = await Promise.all([
-          apiFetch('/api/13f/tickers/lookup', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ticker: norm, ciks: stableCiks }),
-          }),
-          apiFetch(
-            `/api/13f/asymmetry/${encodeURIComponent(norm)}${isForceRefresh ? '?refresh=1' : ''}`
-          ).catch(() => null),
-        ]);
+        const parsedInput = parseStockTicker(norm);
+        const isUsMarket = parsedInput.market === 'US';
 
-        if (!lookupRes.ok) throw new Error(await readApiError(lookupRes));
-        const lookupJson = (await lookupRes.json()) as {
-          ok: boolean;
-          data: ThirteenFTickerLookupResponse;
-        };
+        let lookupData: ThirteenFTickerLookupResponse;
         let asymData: QuantAsymmetryAssessment | null = null;
-        if (asymRes && asymRes.ok) {
+
+        if (isUsMarket) {
+          const [lookupRes, asymRes] = await Promise.all([
+            apiFetch('/api/13f/tickers/lookup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ticker: norm, ciks: stableCiks }),
+            }),
+            apiFetch(
+              `/api/13f/asymmetry/${encodeURIComponent(norm)}${isForceRefresh ? '?refresh=1' : ''}`
+            ).catch(() => null),
+          ]);
+
+          if (!lookupRes.ok) throw new Error(await readApiError(lookupRes));
+          const lookupJson = (await lookupRes.json()) as {
+            ok: boolean;
+            data: ThirteenFTickerLookupResponse;
+          };
+          lookupData = lookupJson.data;
+          if (asymRes && asymRes.ok) {
+            const asymJson = (await asymRes.json()) as {
+              ok: boolean;
+              data: QuantAsymmetryAssessment;
+            };
+            asymData = asymJson.data;
+          }
+        } else {
+          // A-share & HK: skip US 13F cross-check completely, run multi-market quant engine directly
+          const asymRes = await apiFetch(
+            `/api/13f/asymmetry/${encodeURIComponent(parsedInput.normalizedTicker)}${
+              isForceRefresh ? '?refresh=1' : ''
+            }`
+          );
+          if (!asymRes.ok) throw new Error(await readApiError(asymRes));
           const asymJson = (await asymRes.json()) as {
             ok: boolean;
             data: QuantAsymmetryAssessment;
           };
           asymData = asymJson.data;
+          const yr = asymData.asOfDate.slice(0, 4);
+          const mo = Number.parseInt(asymData.asOfDate.slice(5, 7), 10) || 1;
+          const qNum = Math.min(4, Math.max(1, Math.ceil(mo / 3)));
+          lookupData = {
+            ticker: asymData.ticker,
+            companyName: asymData.companyName,
+            sector: parsedInput.market === 'CN' ? 'A 股市场' : '港股市场',
+            quarter: `${yr}-Q${qNum}` as ThirteenFTickerLookupResponse['quarter'],
+            currentPriceUsd: asymData.currentPriceUsd,
+            weightedEstimatedCostUsd: null,
+            priceVsCostPct: null,
+            replicability: {
+              score: 0,
+              tier: 'MODERATE_PREMIUM',
+              estimatedCostUsd: null,
+              currentPriceUsd: asymData.currentPriceUsd,
+              filingAnchorPriceUsd: null,
+              priceVsCostPct: null,
+              returnSinceFilingPct: null,
+              deepDrawdownWarning: false,
+              institutionAvgHoldQuarters: 0,
+              institutionTurnoverPct: 0,
+              costScore: 0,
+              filingReturnScore: 0,
+              holdCycleScore: 0,
+              liquidityScore: 0,
+              rationale: '',
+            } as ThirteenFTickerLookupResponse['replicability'],
+            summary: {
+              totalHolders: 0,
+              newCount: 0,
+              addCount: 0,
+              reduceCount: 0,
+              clearCount: 0,
+              holdCount: 0,
+              totalMarketValueUsd: 0,
+              avgHoldingQuarters: 0,
+            },
+            quarterlyTrend: [],
+            holders: [],
+          };
         }
 
         if (cancelled) return;
-        setData(lookupJson.data);
+        setData(lookupData);
         setAsymmetry(asymData);
         setLoading(false);
         setAsymmetryLoading(false);
@@ -755,8 +823,8 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              ticker: norm,
-              lookup: lookupJson.data,
+              ticker: parsedInput.normalizedTicker,
+              lookup: lookupData,
               asymmetry: asymData,
             }),
           });
@@ -766,7 +834,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               data: TickerLookupSnapshot;
             };
             const histRes = await apiFetch(
-              `/api/13f/tickers/snapshots/${encodeURIComponent(norm)}`
+              `/api/13f/tickers/snapshots/${encodeURIComponent(parsedInput.normalizedTicker)}`
             );
             let dates: AvailableSnapshotDate[] = [
               {
@@ -783,8 +851,8 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               };
               dates = histJson.data.availableDates;
             }
-            lookupClientCache.set(norm, {
-              lookup: lookupJson.data,
+            lookupClientCache.set(parsedInput.normalizedTicker, {
+              lookup: lookupData,
               asymmetry: asymData,
               snapshotDate: saveJson.data.snapshotDate,
               savedAt: saveJson.data.savedAt,
@@ -836,16 +904,41 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
     }
   };
 
+  const handleDeleteArchiveSnapshot = async (tickerToDel: string, dateToDel: string) => {
+    try {
+      const res = await apiFetch(
+        `/api/13f/tickers/snapshots/${encodeURIComponent(tickerToDel)}/${encodeURIComponent(
+          dateToDel
+        )}`,
+        { method: 'DELETE' }
+      );
+      if (!res.ok) return;
+      lookupClientCache.delete(tickerToDel.toUpperCase());
+      if (activeTicker.toUpperCase() === tickerToDel.toUpperCase()) {
+        setSelectedHistoryDate(null);
+        setAvailableDates((prev) => prev.filter((d) => d.snapshotDate !== dateToDel));
+      }
+      void loadSavedSummaries();
+    } catch {
+      // ignore
+    }
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const norm = query.trim().toUpperCase();
-    if (norm) {
+    const raw = query.trim();
+    if (raw) {
+      const parsed = parseStockTicker(raw);
+      setQuery(parsed.normalizedTicker);
       setSelectedHistoryDate(null);
       setRefreshNonce(0);
-      setActiveTicker(norm);
+      setActiveTicker(parsed.normalizedTicker);
       scrollToResults();
     }
   };
+
+  const activeMarket = asymmetry?.market ?? (data?.ticker ? parseStockTicker(data.ticker).market : 'US');
+  const activeCurrencySym = asymmetry?.currencySymbol ?? getCurrencySymbolForMarket(activeMarket);
 
   const trend = data?.quarterlyTrend ?? [];
   const maxHolderCount = Math.max(1, ...trend.map(t => t.holderCount));
@@ -898,7 +991,9 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={
-              language === 'cn' ? '输入美股代码分析（如 UBER / NVDA）' : 'Enter ticker (e.g. UBER, NVDA)'
+              language === 'cn'
+                ? '输入美股/港股/A股代码（如 UBER / 00700 / 600519）'
+                : 'Enter US / HK / CN ticker (e.g. UBER, 00700.HK, 600519)'
             }
             className="flex-1 rounded-xl bg-[#F5F5F7] px-3.5 py-2 text-sm font-mono uppercase text-[#1D1D1F] placeholder:normal-case placeholder:font-sans placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
           />
@@ -1037,75 +1132,33 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
         }}
       />
 
-      {/* Saved Lookup Snapshots Shelf (Instant Cache + Historical Review) */}
-      {savedSummaries.length > 0 && (
-        <div className="rounded-2xl ta-surface border border-[#E5E5EA] px-4 py-3 flex flex-wrap items-center gap-2">
-          <span className="text-[11.5px] font-semibold text-[#6E6E73] shrink-0">
-            {language === 'cn'
-              ? `已自动归档 (${savedSummaries.length})`
-              : `Saved Archive (${savedSummaries.length})`}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {savedSummaries.slice(0, 14).map((item) => {
-              const isCurrent = activeTicker.toUpperCase() === item.ticker.toUpperCase();
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setQuery(item.ticker);
-                    setSelectedHistoryDate(null);
-                    setRefreshNonce(0);
-                    setActiveTicker(item.ticker);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] border transition-colors tabular-nums ${
-                    isCurrent
-                      ? 'bg-[#EBF3FE] border-[#0066CC]/45 text-[#0066CC] font-semibold'
-                      : 'bg-white border-[#E5E5EA] text-[#1D1D1F] hover:border-[#0066CC]/40'
-                  }`}
-                  title={`${item.companyName} · 最近快照 ${item.snapshotDate}（共 ${item.totalSnapshotsForTicker} 份历史快照）`}
-                >
-                  <span className="font-mono font-semibold">{item.ticker}</span>
-                  <span className="text-[10.5px] text-[#86868B]">
-                    {item.snapshotDate.slice(5)}
-                  </span>
-                  {item.riskRewardAtSnapshot !== null && (
-                    <span
-                      className={`text-[10.5px] font-semibold ${
-                        item.riskRewardAtSnapshot >= 5
-                          ? 'text-[#0E9F6E]'
-                          : item.riskRewardAtSnapshot >= 3
-                            ? 'text-[#B45309]'
-                            : 'text-[#6E6E73]'
-                      }`}
-                    >
-                      {item.riskRewardAtSnapshot.toFixed(1)}:1
-                    </span>
-                  )}
-                  {item.totalSnapshotsForTicker > 1 && (
-                    <span className="px-1 rounded bg-[#F5F5F7] text-[10px] text-[#6E6E73]">
-                      {item.totalSnapshotsForTicker}份
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Saved Lookup Snapshots Archive Library (Full Searchable / Filterable History) */}
+      <SavedArchiveLibrary
+        language={language}
+        items={savedSummaries}
+        activeTicker={activeTicker}
+        onSelectTicker={(sym) => {
+          setQuery(sym);
+          setSelectedHistoryDate(null);
+          setRefreshNonce(0);
+          setActiveTicker(sym);
+          scrollToResults();
+        }}
+        onDeleteSnapshot={(sym, date) => void handleDeleteArchiveSnapshot(sym, date)}
+      />
 
       <div ref={resultsAnchorRef} className="scroll-mt-20 space-y-4">
         {!activeTicker && !loading && (
         <div className="rounded-2xl ta-surface border border-[#E5E5EA] p-8 text-center space-y-1.5">
           <p className="text-[14px] font-medium text-[#1D1D1F]">
             {language === 'cn'
-              ? '输入美股代码，或从上方汇总 / 已自动归档中选择任意标的'
-              : 'Enter a US ticker or select one from the scan summary or archive above'}
+              ? '输入美股 / 港股 / A 股代码，或从上方汇总 / 历史分析归档库中选择任意标的'
+              : 'Enter a US / HK / CN ticker or select one from the scan summary or archive above'}
           </p>
           <p className="text-[12px] text-[#6E6E73]">
             {language === 'cn'
-              ? '按需加载机构持仓成本、5:1 上下行盈亏比与财务排雷分析，不再自动扫描默认个股。'
-              : 'On-demand institutional holdings, 5:1 risk/reward asymmetry, and fragility checks.'}
+              ? '美股支持 13F 机构持仓 + 5:1 盈亏比 + 波动率压缩雷达；A 股与港股自动跳过 13F，直出量化盈亏比、低波雷达与筹码/股东户数分析。'
+              : 'US includes 13F holdings + 5:1 asymmetry + volatility radar; HK/CN automatically skip 13F for direct quant, volatility, and chip analysis.'}
           </p>
         </div>
       )}
@@ -1184,15 +1237,23 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               </div>
               <div className="mt-2 flex flex-wrap items-baseline gap-3">
                 <span className="text-3xl font-bold tracking-tight text-[#1D1D1F] tabular-nums">
-                  {formatUsdPrice(data.currentPriceUsd)}
+                  {formatMarketPrice(data.currentPriceUsd, activeCurrencySym)}
                 </span>
-                <span className="text-xs text-[#6E6E73] tabular-nums">
-                  {language === 'cn' ? '关注机构加权估算成本' : 'Weighted Est. Cost'}{' '}
-                  <strong className="text-[#1D1D1F]">
-                    {formatUsdPrice(data.weightedEstimatedCostUsd)}
-                  </strong>{' '}
-                  ({formatSignedPct(data.priceVsCostPct)})
-                </span>
+                {activeMarket === 'US' ? (
+                  <span className="text-xs text-[#6E6E73] tabular-nums">
+                    {language === 'cn' ? '关注机构加权估算成本' : 'Weighted Est. Cost'}{' '}
+                    <strong className="text-[#1D1D1F]">
+                      {formatUsdPrice(data.weightedEstimatedCostUsd)}
+                    </strong>{' '}
+                    ({formatSignedPct(data.priceVsCostPct)})
+                  </span>
+                ) : (
+                  <span className="text-xs text-[#6E6E73]">
+                    {activeMarket === 'CN'
+                      ? 'A 股标的（已自动跳过美股 13F 机构交叉对比，启用低波雷达与股东户数筹码分析）'
+                      : '港股标的（已自动跳过美股 13F 机构交叉对比，启用低波雷达与港股估值/股息分析）'}
+                  </span>
+                )}
               </div>
 
               {/* Snapshot History Selector & Refresh Controls */}
@@ -1216,7 +1277,7 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
                         <option key={d.snapshotDate} value={d.snapshotDate}>
                           {d.snapshotDate}
                           {idx === 0 ? (language === 'cn' ? '（最新）' : ' (Latest)') : ''}
-                          {d.priceAtSnapshotUsd !== null ? ` · $${d.priceAtSnapshotUsd.toFixed(2)}` : ''}
+                          {d.priceAtSnapshotUsd !== null ? ` · ${activeCurrencySym}${d.priceAtSnapshotUsd.toFixed(2)}` : ''}
                           {d.riskRewardAtSnapshot !== null ? ` · ${d.riskRewardAtSnapshot.toFixed(1)}:1` : ''}
                         </option>
                       ))}
@@ -1241,18 +1302,20 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               </div>
             </div>
 
-            <ReplicabilityGauge
-              score={data.replicability.score}
-              tier={data.replicability.tier}
-              language={language}
-              subtitle={
-                data.priceVsCostPct != null
-                  ? `${language === 'cn' ? '现价偏离' : 'Delta'} ${formatSignedPct(
-                      data.priceVsCostPct
-                    )}`
-                  : undefined
-              }
-            />
+            {activeMarket === 'US' && (
+              <ReplicabilityGauge
+                score={data.replicability.score}
+                tier={data.replicability.tier}
+                language={language}
+                subtitle={
+                  data.priceVsCostPct != null
+                    ? `${language === 'cn' ? '现价偏离' : 'Delta'} ${formatSignedPct(
+                        data.priceVsCostPct
+                      )}`
+                    : undefined
+                }
+              />
+            )}
           </div>
 
           {/* Quant 5:1 Upside/Downside Asymmetry Card */}
@@ -1266,7 +1329,8 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
             }}
           />
 
-          {/* Trend chart + Consensus summary */}
+          {/* Trend chart + Consensus summary (US 13F only) */}
+          {activeMarket === 'US' && (
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-4">
             <div className="rounded-2xl ta-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1429,9 +1493,12 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
               </div>
             </div>
           </div>
+          )}
 
-          {/* Holders table + dedicated non-overlapping action bar */}
+          {/* Holders table (US 13F only) + dedicated non-overlapping action bar */}
           <div className="rounded-2xl ta-surface p-5 space-y-4">
+            {activeMarket === 'US' && (
+              <>
             <h3 className="text-sm font-semibold text-[#1D1D1F]">
               {language === 'cn' ? '谁在持有' : 'Who Holds It'} ({data.holders.length})
             </h3>
@@ -1515,9 +1582,11 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
                 </table>
               </div>
             )}
+              </>
+            )}
 
             {/* Dedicated footer action bar */}
-            <div className="pt-3 border-t border-slate-900/[0.07] flex flex-wrap items-center justify-end gap-2.5">
+            <div className={`${activeMarket === 'US' ? 'pt-3 border-t border-slate-900/[0.07]' : ''} flex flex-wrap items-center justify-end gap-2.5`}>
               <button
                 type="button"
                 onClick={() => onToggleWatchpool(toWatchPayload())}
@@ -1540,9 +1609,13 @@ export const TickerInstitutionalLookupView: React.FC<TickerInstitutionalLookupVi
                 onClick={() => onLaunchAiResearch(toAiContext())}
                 className="px-5 py-2.5 rounded-xl bg-[#0066CC] text-white text-xs font-semibold hover:bg-[#0052A3] transition-colors"
               >
-                {language === 'cn'
-                  ? '带机构背景发起 AI 深研 →'
-                  : 'Run AI Research w/ Context →'}
+                {activeMarket === 'US'
+                  ? language === 'cn'
+                    ? '带机构背景发起 AI 深研 →'
+                    : 'Run AI Research w/ Context →'
+                  : language === 'cn'
+                    ? '发起 AI 深度投研 →'
+                    : 'Run AI Research →'}
               </button>
             </div>
           </div>
