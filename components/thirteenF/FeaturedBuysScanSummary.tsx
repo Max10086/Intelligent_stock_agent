@@ -43,7 +43,7 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
   onCancelScan,
 }) => {
   const isCn = language === 'cn';
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [activeTab, setActiveTab] = useState<GroupTab>('GE_5X');
 
   // Multi-dimensional filters
@@ -280,7 +280,11 @@ export const FeaturedBuysScanSummary: React.FC<FeaturedBuysScanSummaryProps> = (
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] px-3 py-1.5 text-[12px] font-medium transition-colors"
+            className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+              collapsed
+                ? 'bg-[#EBF3FE] hover:bg-[#DCEAFE] text-[#0066CC]'
+                : 'bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73]'
+            }`}
           >
             {collapsed ? (isCn ? '展开汇总' : 'Expand') : isCn ? '收起' : 'Collapse'}
           </button>

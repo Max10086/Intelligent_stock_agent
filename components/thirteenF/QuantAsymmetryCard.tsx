@@ -9,6 +9,7 @@ import type {
 import { formatUsdCompact } from '../../utils/thirteenFFormat.ts';
 import { formatMarketPrice } from '../../utils/marketDetect.ts';
 import { formatSignedPct } from './replicabilityUi.tsx';
+import { MetricInfoButton } from './MetricInfoPopover.tsx';
 
 interface QuantAsymmetryCardProps {
   language: Language;
@@ -73,8 +74,9 @@ const VolatilityAndQualitySection: React.FC<{
 
           <div className="grid grid-cols-3 gap-2 tabular-nums">
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '3 年波动率分位' : '3Y Vol %ile'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '3 年波动率分位' : '3Y Vol %ile'}</span>
+                <MetricInfoButton metricKey="vol_percentile" />
               </div>
               <div
                 className={`text-[16px] font-bold mt-0.5 ${
@@ -93,8 +95,9 @@ const VolatilityAndQualitySection: React.FC<{
             </div>
 
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '持续低波周数' : 'Low-Vol Streak'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '持续低波周数' : 'Low-Vol Streak'}</span>
+                <MetricInfoButton metricKey="vol_persistence" />
               </div>
               <div
                 className={`text-[16px] font-bold mt-0.5 ${
@@ -110,8 +113,9 @@ const VolatilityAndQualitySection: React.FC<{
             </div>
 
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? 'RV20 / RV60 / RV252' : 'RV20/60/252'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? 'RV20 / RV60 / RV252' : 'RV20/60/252'}</span>
+                <MetricInfoButton metricKey="vol_rv" />
               </div>
               <div className="text-[13px] font-bold text-[#1D1D1F] mt-1">
                 {volatility.rv20Pct ?? '—'}% / {volatility.rv60Pct ?? '—'}%
@@ -154,7 +158,7 @@ const VolatilityAndQualitySection: React.FC<{
               </strong>
             </span>
             {volatility.sortino1y != null && (
-              <span>
+              <span className="inline-flex items-center gap-1">
                 {isCn ? '1Y 索提诺：' : '1Y Sortino: '}
                 <strong
                   className={
@@ -167,6 +171,7 @@ const VolatilityAndQualitySection: React.FC<{
                 >
                   {volatility.sortino1y}
                 </strong>
+                <MetricInfoButton metricKey="vol_sortino" />
               </span>
             )}
             {volatility.momentum12m1mPct != null && (
@@ -210,17 +215,19 @@ const VolatilityAndQualitySection: React.FC<{
                     : 'Institutional Multi-Factor Quality'}
               </h4>
               {quality.piotroskiFScore != null && quality.piotroskiMaxScore != null && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border tabular-nums ${
-                    quality.piotroskiFScore / quality.piotroskiMaxScore >= 0.72
-                      ? 'bg-[#E8F5EE] text-[#0E9F6E] border-[#0E9F6E]/30'
-                      : quality.piotroskiFScore / quality.piotroskiMaxScore <= 0.38
-                        ? 'bg-[#FDECEC] text-[#D93025] border-[#D93025]/30'
-                        : 'bg-white text-[#48484A] border-[#D2D2D7]'
-                  }`}
-                  title="Piotroski F-Score：全球买方量化经典九维基本面改善打分（盈利性+去杠杆+毛利率/周转率边际提升）"
-                >
-                  F-Score {quality.piotroskiFScore}/{quality.piotroskiMaxScore}
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border tabular-nums ${
+                      quality.piotroskiFScore / quality.piotroskiMaxScore >= 0.72
+                        ? 'bg-[#E8F5EE] text-[#0E9F6E] border-[#0E9F6E]/30'
+                        : quality.piotroskiFScore / quality.piotroskiMaxScore <= 0.38
+                          ? 'bg-[#FDECEC] text-[#D93025] border-[#D93025]/30'
+                          : 'bg-white text-[#48484A] border-[#D2D2D7]'
+                    }`}
+                  >
+                    F-Score {quality.piotroskiFScore}/{quality.piotroskiMaxScore}
+                  </span>
+                  <MetricInfoButton metricKey="f_score" />
                 </span>
               )}
             </div>
@@ -234,8 +241,9 @@ const VolatilityAndQualitySection: React.FC<{
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 tabular-nums">
             {/* Tile 1: Latest & 3Y ROIC / ROE */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '最新 ROIC / ROE' : 'Latest ROIC / ROE'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '最新 ROIC / ROE' : 'Latest ROIC / ROE'}</span>
+                <MetricInfoButton metricKey="roic_roe" />
               </div>
               <div
                 className={`text-[15px] font-bold mt-0.5 ${
@@ -263,8 +271,9 @@ const VolatilityAndQualitySection: React.FC<{
 
             {/* Tile 2: EV/EBITDA & FCF Yield */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? 'EV/EBITDA & FCF 收益率' : 'EV/EBITDA & FCF Yield'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? 'EV/EBITDA & FCF 收益率' : 'EV/EBITDA & FCF Yield'}</span>
+                <MetricInfoButton metricKey="ev_ebitda_fcf" />
               </div>
               <div className="text-[15px] font-bold text-[#1D1D1F] mt-0.5">
                 {quality.evToEbitda != null
@@ -284,8 +293,9 @@ const VolatilityAndQualitySection: React.FC<{
 
             {/* Tile 3: Cash Conversion & Sloan Accruals */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '盈利收现比 (OCF/净利)' : 'Cash Conversion'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '盈利收现比 (OCF/净利)' : 'Cash Conversion'}</span>
+                <MetricInfoButton metricKey="cash_conversion" />
               </div>
               <div
                 className={`text-[15px] font-bold mt-0.5 ${
@@ -309,10 +319,13 @@ const VolatilityAndQualitySection: React.FC<{
 
             {/* Tile 4: Latest YoY Earnings & Revenue Acceleration */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn
-                  ? `最新景气同比 (${quality.latestPeriodLabel?.replace(' TTM', '') || 'YoY'})`
-                  : 'Latest YoY Growth'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>
+                  {isCn
+                    ? `最新景气同比 (${quality.latestPeriodLabel?.replace(' TTM', '') || 'YoY'})`
+                    : 'Latest YoY Growth'}
+                </span>
+                <MetricInfoButton metricKey="yoy_growth" />
               </div>
               <div
                 className={`text-[15px] font-bold mt-0.5 ${
@@ -334,8 +347,9 @@ const VolatilityAndQualitySection: React.FC<{
 
             {/* Tile 5: Gross Margin & YoY Delta / Operating Margin / R&D */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '毛利率 / 营业利润率' : 'Gross / Op Margin'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '毛利率 / 营业利润率' : 'Gross / Op Margin'}</span>
+                <MetricInfoButton metricKey="margins_rd" />
               </div>
               <div className="text-[15px] font-bold text-[#1D1D1F] mt-0.5">
                 {quality.grossMarginPct !== null
@@ -356,8 +370,9 @@ const VolatilityAndQualitySection: React.FC<{
 
             {/* Tile 6: Shareholder Yield & Core Profit Purity */}
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-              <div className="text-[10.5px] text-[#6E6E73]">
-                {isCn ? '股东回报 / 扣非纯度' : 'Yield / Core Purity'}
+              <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                <span>{isCn ? '股东回报 / 扣非纯度' : 'Yield / Core Purity'}</span>
+                <MetricInfoButton metricKey="shareholder_core" />
               </div>
               <div
                 className={`text-[15px] font-bold mt-0.5 ${
@@ -384,7 +399,7 @@ const VolatilityAndQualitySection: React.FC<{
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#6E6E73] tabular-nums">
             {quality.pe5yPercentile !== null && (
-              <span>
+              <span className="inline-flex items-center gap-1">
                 {isCn ? '5 年历史 PE 分位：' : '5Y PE %ile: '}
                 <strong
                   className={
@@ -397,6 +412,7 @@ const VolatilityAndQualitySection: React.FC<{
                 >
                   {quality.pe5yPercentile}%
                 </strong>
+                <MetricInfoButton metricKey="val_percentiles" />
               </span>
             )}
             {quality.pb5yPercentile !== null && (
@@ -450,6 +466,7 @@ const ShareholderCountSection: React.FC<{
           <h4 className="text-[13px] font-semibold text-[#1D1D1F]">
             {isCn ? 'A 股筹码追踪 · 股东户数变化趋势' : 'A-Share Shareholder Count Trend'}
           </h4>
+          <MetricInfoButton metricKey="shareholder_count" />
           <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeCls}`}>
             {report.trendLabelCn}
           </span>
@@ -751,8 +768,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
       {/* Top 4 KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl bg-[#F5F5F7]/80 border border-[#E5E5EA] p-3.5">
-          <div className="text-[11px] font-medium text-[#6E6E73]">
-            {isCn ? '基准盈亏比 (目标 ≥5:1)' : 'Base Risk/Reward (≥5:1)'}
+          <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[#6E6E73]">
+            <span>{isCn ? '基准盈亏比 (目标 ≥5:1)' : 'Base Risk/Reward (≥5:1)'}</span>
+            <MetricInfoButton metricKey="risk_reward" language={language} />
           </div>
           <div className={`text-[24px] font-bold tabular-nums mt-0.5 ${tierMeta.ratioColor}`}>
             {rr.toFixed(1)} : 1
@@ -765,8 +783,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
         </div>
 
         <div className="rounded-xl bg-[#F5F5F7]/80 border border-[#E5E5EA] p-3.5">
-          <div className="text-[11px] font-medium text-[#6E6E73]">
-            {isCn ? '5:1 击球买入价 P*' : '5:1 Strike Price P*'}
+          <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[#6E6E73]">
+            <span>{isCn ? '5:1 击球买入价 P*' : '5:1 Strike Price P*'}</span>
+            <MetricInfoButton metricKey="strike_price" language={language} />
           </div>
           <div className="text-[22px] font-bold text-[#0066CC] tabular-nums mt-0.5">
             {fmtPrice(data.strikePrice5xUsd)}
@@ -787,8 +806,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
         </div>
 
         <div className="rounded-xl bg-[#F5F5F7]/80 border border-[#E5E5EA] p-3.5">
-          <div className="text-[11px] font-medium text-[#6E6E73]">
-            {isCn ? `以损定仓上限（按 ${lossBudgetPct}% 预算）` : `Max Position (${lossBudgetPct}% risk)`}
+          <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[#6E6E73]">
+            <span>{isCn ? `以损定仓上限（按 ${lossBudgetPct}% 预算）` : `Max Position (${lossBudgetPct}% risk)`}</span>
+            <MetricInfoButton metricKey="position_sizing" language={language} />
           </div>
           <div className="text-[22px] font-bold text-[#1D1D1F] tabular-nums mt-0.5">
             ≤ {dynamicMaxPosPct.toFixed(1)}%
@@ -801,8 +821,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
         </div>
 
         <div className="rounded-xl bg-[#F5F5F7]/80 border border-[#E5E5EA] p-3.5">
-          <div className="text-[11px] font-medium text-[#6E6E73]">
-            {isCn ? '概率加权 3 年期望年化' : 'Expected 3Y CAGR'}
+          <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[#6E6E73]">
+            <span>{isCn ? '概率加权 3 年期望年化' : 'Expected 3Y CAGR'}</span>
+            <MetricInfoButton metricKey="expected_cagr" language={language} />
           </div>
           <div
             className={`text-[22px] font-bold tabular-nums mt-0.5 ${
@@ -898,8 +919,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
           {data.upsideAttribution && (
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-                <div className="text-[10.5px] text-[#6E6E73]">
-                  {isCn ? '① 盈利/现金流复利' : '① Compounding'}
+                <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                  <span>{isCn ? '① 盈利/现金流复利' : '① Compounding'}</span>
+                  <MetricInfoButton metricKey="upside_compounding" language={language} />
                 </div>
                 <div className="text-[15px] font-bold text-[#1D1D1F] tabular-nums mt-0.5">
                   {formatSignedPct(data.upsideAttribution.earningsCompoundingPct)}
@@ -909,8 +931,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
                 </div>
               </div>
               <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-                <div className="text-[10.5px] text-[#6E6E73]">
-                  {isCn ? '② 估值倍数回归' : '② Multiple'}
+                <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                  <span>{isCn ? '② 估值倍数回归' : '② Multiple'}</span>
+                  <MetricInfoButton metricKey="upside_multiple" language={language} />
                 </div>
                 <div
                   className={`text-[15px] font-bold tabular-nums mt-0.5 ${
@@ -926,8 +949,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
                 </div>
               </div>
               <div className="rounded-lg bg-white border border-[#E5E5EA] p-2.5">
-                <div className="text-[10.5px] text-[#6E6E73]">
-                  {isCn ? '③ 净股东回报' : '③ Net Yield'}
+                <div className="flex items-center justify-between gap-1 text-[10.5px] text-[#6E6E73]">
+                  <span>{isCn ? '③ 净股东回报' : '③ Net Yield'}</span>
+                  <MetricInfoButton metricKey="upside_yield" language={language} />
                 </div>
                 <div
                   className={`text-[15px] font-bold tabular-nums mt-0.5 ${
@@ -948,8 +972,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
           {data.reverseDcf && (
             <div className="rounded-lg bg-white border border-[#E5E5EA] p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] font-semibold text-[#1D1D1F]">
-                  {isCn ? '反向 DCF 预期差校验' : 'Reverse DCF Expectation Gap'}
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#1D1D1F]">
+                  <span>{isCn ? '反向 DCF 预期差校验' : 'Reverse DCF Expectation Gap'}</span>
+                  <MetricInfoButton metricKey="reverse_dcf" language={language} />
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
@@ -975,8 +1000,9 @@ export const QuantAsymmetryCard: React.FC<QuantAsymmetryCardProps> = ({
         {/* Right: Downside Anchors & Fragility Checklist */}
         <div className="rounded-xl bg-[#F5F5F7]/60 border border-[#E5E5EA] p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-[13px] font-semibold text-[#1D1D1F]">
-              {isCn ? '下行安全垫与财务排雷' : 'Downside Anchors & Fragility Gate'}
+            <h4 className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D1D1F]">
+              <span>{isCn ? '下行安全垫与财务排雷' : 'Downside Anchors & Fragility Gate'}</span>
+              <MetricInfoButton metricKey="downside_anchors" language={language} />
             </h4>
             <span className="text-[11px] text-[#6E6E73] tabular-nums">
               {isCn ? `有效下行 -${effDownside.toFixed(1)}%` : `Eff. Downside -${effDownside.toFixed(1)}%`}
